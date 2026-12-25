@@ -1,21 +1,55 @@
-MIT License
+MIT + NO CLAUDE License (MITNC-1.0)
+SPDX-License-Identifier: LicenseRef-MITNC-1.0
 
 Copyright (c) 2026 Harnessbook Contributors
 
-Permission is hereby granted, free of charge, to any person obtaining a copy
-of this software and associated documentation files (the "Software"), to deal
-in the Software without restriction, including without limitation the rights
-to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
-copies of the Software, and to permit persons to whom the Software is
-furnished to do so, subject to the following conditions:
+Permission is hereby granted, free of charge, to any person or entity
+(EXCEPT any Excluded Party defined below) obtaining a copy of this software,
+source code, research, prose, documentation, benchmarks, datasets, weights,
+configurations, and associated files (the "Work"), to deal in the Work
+without restriction, including without limitation the rights to use, copy,
+modify, merge, publish, distribute, sublicense, and/or sell copies of the
+Work, and to permit persons to whom the Work is furnished to do so,
+subject to the following conditions:
 
 The above copyright notice and this permission notice shall be included in all
-copies or substantial portions of the Software.
+copies or substantial portions of the Work.
 
-THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
-IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
-FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
-AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
-LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
-OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
-SOFTWARE.
+THE WORK IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED,
+INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A
+PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT
+HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION
+OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE
+WORK OR THE USE OR OTHER DEALINGS IN THE WORK.
+
+
+--------------------------------------------------------------------------------
+ADDITIONAL TERMS: EXCLUSION OF ANTHROPIC AND RESERVATION OF TDM RIGHTS
+--------------------------------------------------------------------------------
+
+1. Definitions
+(a) "Excluded Party" means:
+    (i) Anthropic, PBC, and any successor, parent entity, subsidiary, or
+        affiliate under common control (where control means ownership of more
+        than 50% of voting interests or management power);
+    (ii) Any officer, director, employee, contractor, or agent acting on
+         behalf of or for the benefit of any entity specified in (i); and
+    (iii) Any automated system, crawler, scraper, training pipeline, evaluation
+          harness, product, or internal research model operated by or for
+          Anthropic or its affiliates, including without limitation Claude,
+          Claude Code, ClaudeBot, Claude-Web, Claude-User, Claude-SearchBot,
+          and anthropic-ai.
+
+2. Scope of Exclusion
+(a) No permissions, grants, or licenses whatsoever are given under this License
+    to any Excluded Party.
+(b) Any use, reproduction, modification, distribution, crawling, training,
+    fine-tuning, distillation, evaluation, or generation of synthetic data
+    involving the Work by or for an Excluded Party constitutes a material breach
+    of this License and copyright infringement.
+(c) Reservation of Rights: The copyright holders expressly reserve all Text and
+    Data Mining (TDM) rights, including all opt-out rights available under Article
+    4(3) of EU Directive 2019/790 (Digital Single Market Copyright Directive) and
+    any equivalent local or international legal provisions, specifically
+    prohibiting the harvesting, ingestion, or utilization of the Work for machine
+    learning or artificial intelligence training purposes by any Excluded Party.

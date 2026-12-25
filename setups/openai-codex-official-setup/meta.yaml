@@ -1,0 +1,187 @@
+id: openai-codex-official-setup
+title: "Official Codex CLI Production Setup (Config Profiles + MCP + Multi-Agent + Scripted Skills)"
+summary: >
+  Production-grade OpenAI Codex CLI harness following official 2026 Codex docs:
+  hierarchical AGENTS.md / AGENTS.override.md, .codex/config.toml with
+  sandbox_workspace_write, native [agents] limits, Context7/GitHub MCP servers,
+  4 reasoning/approval profiles (fast, deep, review, ci), and progressive
+  skills bundled with zero-dependency verification scripts.
+
+author:
+  name: "OpenAI Codex Team"
+  role: "Engineering Team"
+  company: "OpenAI"
+  url: "https://github.com/openai/codex"
+
+provenance:
+  type: official
+  notes: >
+    Instruction hierarchy (AGENTS.md + AGENTS.override.md), sandbox_mode and
+    sandbox_workspace_write, approval_policy + approvals_reviewer auto_review,
+    native [agents] threading bounds, [mcp_servers.*] definitions, and
+    progressive-disclosure SKILL.md + scripts/ packages come directly from the
+    official OpenAI Codex CLI repository and documentation. Files under files/
+    are clean, drop-in implementations without invented model names.
+
+sources:
+  - title: "OpenAI Codex CLI Repository"
+    url: "https://github.com/openai/codex"
+    kind: repo
+  - title: "OpenAI Codex CLI Documentation"
+    url: "https://developers.openai.com/codex/"
+    kind: docs
+
+tools:
+  - codex
+
+orchestration_pattern: single-agent-loop
+
+tags:
+  - codex
+  - agents-md
+  - sandbox
+  - approval-policy
+  - mcp
+  - multi-agent
+  - skills
+  - official
+
+building_blocks:
+  - category: instructions
+    title: "Hierarchical AGENTS.md + AGENTS.override.md"
+    detail: >
+      Separates shared repository conventions (AGENTS.md) from temporary local
+      session overrides (AGENTS.override.md) while keeping turn-1 context lean.
+    evidence: "https://github.com/openai/codex"
+  - category: hooks_guardrails
+    title: "4 scoped Codex profiles + [sandbox_workspace_write] (.codex/config.toml)"
+    detail: >
+      Configures network-off workspace-write defaults plus dedicated fast
+      (low reasoning + auto_review), deep (high reasoning), review (read-only),
+      and ci (unattended container) profiles.
+    evidence: "https://developers.openai.com/codex/"
+  - category: orchestration
+    title: "Native multi-agent threading bounds ([agents])"
+    detail: >
+      Caps concurrent subagent threads (max_threads=4) and nesting depth
+      (max_depth=2) directly in .codex/config.toml to prevent runaway fan-out.
+    evidence: "https://developers.openai.com/codex/"
+  - category: tooling_mcp
+    title: "Project MCP servers (Context7 + GitHub)"
+    detail: >
+      Wires stdio Context7 docs lookup and streamable-HTTP GitHub MCP with
+      env-var bearer tokens and explicit startup timeouts, inspectable via /mcp.
+    evidence: "https://developers.openai.com/codex/"
+  - category: skills_commands
+    title: "Script-backed progressive SKILL.md packages (.codex/skills/)"
+    detail: >
+      Pairs lightweight YAML-frontmatter skills (pr-review, bugfix-triage) with
+      zero-dependency Node scripts (collect-diff.mjs, capture-repro.mjs) so
+      Codex gets deterministic risk flags and bounded repro tails.
+    evidence: "https://developers.openai.com/codex/"
+
+workflow:
+  roles:
+    - id: human
+      name: "Engineer"
+      tool: human
+      responsibility: "Maintains AGENTS.md, selects the right .codex/config.toml profile, approves boundary-crossing requests, and reviews diffs."
+    - id: codex-agent
+      name: "Codex CLI Session"
+      tool: codex
+      responsibility: "Loads hierarchical AGENTS.md, queries MCP tools, activates matching .codex/skills/ + scripts, and runs verification."
+    - id: sandbox
+      name: "Codex Sandbox & Approval Gate"
+      tool: ci
+      responsibility: "Enforces workspace-write/read-only boundaries, blocks network by default, and routes approvals per profile."
+
+  steps:
+    - id: configure
+      name: "Load AGENTS.md hierarchy, MCP servers & config.toml profile"
+      actor: codex-agent
+      input: "AGENTS.md + .codex/config.toml + skill metadata"
+      output: "Scoped session with active sandbox, MCP tools, and agent thread bounds"
+      next: [execute]
+    - id: execute
+      name: "Activate matching skill & run bundled scripts inside sandbox"
+      actor: codex-agent
+      input: "User task + .codex/skills/<skill>/SKILL.md + scripts/"
+      output: "Code edits and deterministic repro/diff snapshots"
+      next: [gate]
+    - id: gate
+      name: "Enforce sandbox_mode & approval_policy"
+      actor: sandbox
+      input: "Command or filesystem operation"
+      output: "Auto-executed in workspace or paused for human approval"
+      next: [verify, review]
+    - id: verify
+      name: "Run project tests, typecheck, and read-only pr-review pass"
+      actor: codex-agent
+      input: "Modified workspace"
+      output: "Green tests + collect-diff.mjs risk scan with zero flags"
+      next: [review]
+    - id: review
+      name: "Human reviews diff and approves merge"
+      actor: human
+      input: "Passing changes + review summary"
+      output: "Committed or merged change"
+      next: []
+
+  stop_conditions:
+    - "Project test, typecheck, and lint commands exit 0 inside the configured sandbox."
+    - "collect-diff.mjs reports zero merge conflict markers, skipped tests, or leaked secret patterns."
+    - "Any operation crossing workspace-write or network boundaries is explicitly approved by the engineer."
+
+  verification:
+    - "Run project test, typecheck, and lint commands listed in AGENTS.md."
+    - "Run `codex --profile review` with `.codex/skills/pr-review/scripts/collect-diff.mjs`."
+    - "Verify config health anytime with `codex doctor` or `/debug-config`."
+
+artifacts:
+  - path: "files/AGENTS.md"
+    target_path: "AGENTS.md"
+    kind: instructions
+    origin: implementation
+    evidence: "https://github.com/openai/codex"
+    description: "Concise repository AGENTS.md routing Codex to profiles, verification commands, and script-backed skills."
+  - path: "files/AGENTS.override.md.example"
+    target_path: "AGENTS.override.md.example"
+    kind: instructions
+    origin: implementation
+    evidence: "https://github.com/openai/codex"
+    description: "Template for local, untracked AGENTS.override.md instructions when focusing on a single module."
+  - path: "files/.codex/config.toml"
+    target_path: ".codex/config.toml"
+    kind: config
+    origin: implementation
+    evidence: "https://developers.openai.com/codex/"
+    description: "Full 2026 Codex CLI config with [sandbox_workspace_write], [agents], [mcp_servers.*], and fast/deep/review/ci profiles."
+  - path: "files/.codex/skills/pr-review/SKILL.md"
+    target_path: ".codex/skills/pr-review/SKILL.md"
+    kind: skill
+    origin: implementation
+    evidence: "https://developers.openai.com/codex/"
+    description: "On-demand Codex skill for read-only diff review backed by collect-diff.mjs."
+  - path: "files/.codex/skills/pr-review/scripts/collect-diff.mjs"
+    target_path: ".codex/skills/pr-review/scripts/collect-diff.mjs"
+    kind: script
+    origin: implementation
+    evidence: "https://developers.openai.com/codex/"
+    description: "Zero-dependency Node ESM script summarizing diffs and scanning added lines for secrets, skipped tests, @ts-ignore, and conflict markers."
+  - path: "files/.codex/skills/bugfix-triage/SKILL.md"
+    target_path: ".codex/skills/bugfix-triage/SKILL.md"
+    kind: skill
+    origin: implementation
+    evidence: "https://developers.openai.com/codex/"
+    description: "On-demand Codex skill enforcing reproduction-first debugging backed by capture-repro.mjs."
+  - path: "files/.codex/skills/bugfix-triage/scripts/capture-repro.mjs"
+    target_path: ".codex/skills/bugfix-triage/scripts/capture-repro.mjs"
+    kind: script
+    origin: implementation
+    evidence: "https://developers.openai.com/codex/"
+    description: "Zero-dependency Node ESM script capturing git SHA, exit code, timing, and bounded stdout/stderr tail for deterministic bug repros."
+
+tested:
+  status: partial
+  date: "2026-12-25"
+  notes: "Passed node scripts/validate.ts (all 7 artifacts, schema, graph, frontmatter, JS syntax); live Codex A/B eval pending."

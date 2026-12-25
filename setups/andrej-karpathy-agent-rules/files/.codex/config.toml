@@ -1,0 +1,14 @@
+# Minimal, high-discipline Codex CLI config paired with Karpathy's 4 rules
+model_reasoning_effort = "high"
+
+sandbox_mode = "workspace-write"
+approval_policy = "on-request"
+
+[sandbox_workspace_write]
+network_access = false
+
+# Read-only audit profile (`codex --profile audit`)
+[profiles.audit]
+model_reasoning_effort = "high"
+sandbox_mode = "read-only"
+approval_policy = "never"

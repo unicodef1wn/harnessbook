@@ -1,0 +1,183 @@
+id: dex-horthy-context-engineering
+title: "Frequent Intentional Compaction (Research -> Plan -> Implement)"
+summary: >
+  Runnable Claude Code implementation of Dex Horthy's (HumanLayer) context
+  engineering workflow: keeps sessions inside the <40% context "smart zone" by
+  delegating exploration to read-only subagents and compacting state into
+  thoughts/research/ and thoughts/plans/ across Research, Plan, and Implement
+  phases.
+
+author:
+  name: "Dex Horthy"
+  role: "Founder & CEO"
+  company: "HumanLayer"
+  handle: "@dexhorthy"
+  url: "https://github.com/humanlayer"
+
+provenance:
+  type: hybrid
+  notes: >
+    The Research -> Plan -> Implement (RPI) lifecycle, Frequent Intentional
+    Compaction (<40% smart-zone context budget), read-only subagent delegation
+    (codebase-locator / codebase-analyzer), and human-review leverage points
+    come directly from Dex Horthy's HumanLayer guide and AI Engineer talks.
+    Files under files/ are clean, runnable Claude Code implementations of that
+    workflow.
+
+sources:
+  - title: "Advanced Context Engineering for Coding Agents (HumanLayer)"
+    url: "https://github.com/humanlayer/advanced-context-engineering-for-coding-agents"
+    kind: repo
+  - title: "12-Factor Agents: Patterns of Reliable LLM Applications"
+    url: "https://github.com/humanlayer/12-factor-agents"
+    kind: repo
+
+tools:
+  - claude-code
+
+orchestration_pattern: plan-execute-review
+
+tags:
+  - context-engineering
+  - compaction
+  - research-plan-implement
+  - subagents
+  - planning
+
+building_blocks:
+  - category: orchestration
+    title: "Three-phase RPI lifecycle (Research -> Plan -> Implement)"
+    detail: >
+      Separates factual codebase discovery (/research), phased planning (/plan),
+      and incremental execution (/implement) with deliberate /clear resets
+      between phases so every phase starts in a clean context window.
+    evidence: "https://github.com/humanlayer/advanced-context-engineering-for-coding-agents"
+  - category: subagents
+    title: "Read-only exploration subagents (codebase-locator, codebase-analyzer)"
+    detail: >
+      Offloads noisy grep/file searches to isolated read-only subagents that
+      return compressed file maps and file:line briefs, protecting the main
+      session's context budget.
+    evidence: "https://github.com/humanlayer/advanced-context-engineering-for-coding-agents"
+  - category: instructions
+    title: "Intentional compaction into thoughts/research/ and thoughts/plans/"
+    detail: >
+      Replaces accidental auto-compaction with explicit, human-reviewable
+      Markdown handoff artifacts persisted on disk.
+    evidence: "https://github.com/humanlayer/advanced-context-engineering-for-coding-agents"
+  - category: verification
+    title: "Per-phase automated + manual verification gates"
+    detail: >
+      Every phase in thoughts/plans/ defines explicit automated commands and
+      manual checks; /implement stops if codebase reality diverges from the
+      approved plan.
+    evidence: "https://github.com/humanlayer/advanced-context-engineering-for-coding-agents"
+
+workflow:
+  roles:
+    - id: human
+      name: "Engineer"
+      tool: human
+      responsibility: "Reviews compacted research and plan artifacts (highest-leverage review points) and approves phase transitions."
+    - id: locator
+      name: "codebase-locator Subagent"
+      tool: claude-code
+      responsibility: "Locates relevant files, tests, and configs in an isolated read-only context."
+    - id: analyzer
+      name: "codebase-analyzer Subagent"
+      tool: claude-code
+      responsibility: "Traces current module behavior and returns a compressed file:line technical brief."
+    - id: lead-agent
+      name: "Primary Claude Code Session"
+      tool: claude-code
+      responsibility: "Orchestrates /research, /plan, and /implement in clean context windows reading compacted thoughts/ files."
+
+  steps:
+    - id: research
+      name: "Run /research with read-only subagents"
+      actor: lead-agent
+      input: "Task topic or issue"
+      output: "thoughts/research/<date>-<slug>.md"
+      next: [review-research]
+    - id: review-research
+      name: "Human verifies factual research"
+      actor: human
+      input: "thoughts/research/<date>-<slug>.md"
+      output: "Approved research brief -> /clear"
+      next: [plan]
+    - id: plan
+      name: "Run /plan in fresh context"
+      actor: lead-agent
+      input: "Approved research file"
+      output: "Phased thoughts/plans/<date>-<slug>.md with verification gates"
+      next: [review-plan]
+    - id: review-plan
+      name: "Human approves implementation plan"
+      actor: human
+      input: "thoughts/plans/<date>-<slug>.md"
+      output: "Approved plan -> /clear"
+      next: [implement]
+    - id: implement
+      name: "Run /implement phase by phase"
+      actor: lead-agent
+      input: "Approved plan file"
+      output: "Verified code changes + checked-off plan"
+      next: []
+
+  stop_conditions:
+    - "Human explicitly reviews research before planning and plan before coding."
+    - "Every phase passes its automated verification commands before advancing."
+    - "Agent stops and escalates if codebase reality contradicts the approved plan."
+
+  verification:
+    - "Per-phase automated checks (tests, typecheck, lint) declared in thoughts/plans/."
+    - "High-leverage human review of compacted research and plan artifacts before code is written."
+
+artifacts:
+  - path: "files/CLAUDE.md"
+    target_path: "CLAUDE.md"
+    kind: instructions
+    origin: implementation
+    evidence: "https://github.com/humanlayer/advanced-context-engineering-for-coding-agents"
+    description: "Concise RPI constitution enforcing <40% context discipline and upstream human review."
+  - path: "files/.claude/agents/codebase-locator.md"
+    target_path: ".claude/agents/codebase-locator.md"
+    kind: subagent
+    origin: implementation
+    evidence: "https://github.com/humanlayer/advanced-context-engineering-for-coding-agents"
+    description: "Read-only file-discovery subagent returning compact file maps."
+  - path: "files/.claude/agents/codebase-analyzer.md"
+    target_path: ".claude/agents/codebase-analyzer.md"
+    kind: subagent
+    origin: implementation
+    evidence: "https://github.com/humanlayer/advanced-context-engineering-for-coding-agents"
+    description: "Read-only analysis subagent returning compressed file:line technical briefs."
+  - path: "files/.claude/commands/research.md"
+    target_path: ".claude/commands/research.md"
+    kind: command
+    origin: implementation
+    evidence: "https://github.com/humanlayer/advanced-context-engineering-for-coding-agents"
+    description: "Phase 1 /research command writing compacted artifacts to thoughts/research/."
+  - path: "files/.claude/commands/plan.md"
+    target_path: ".claude/commands/plan.md"
+    kind: command
+    origin: implementation
+    evidence: "https://github.com/humanlayer/advanced-context-engineering-for-coding-agents"
+    description: "Phase 2 /plan command producing phased plans with automated and manual verification gates."
+  - path: "files/.claude/commands/implement.md"
+    target_path: ".claude/commands/implement.md"
+    kind: command
+    origin: implementation
+    evidence: "https://github.com/humanlayer/advanced-context-engineering-for-coding-agents"
+    description: "Phase 3 /implement command executing one phase at a time with plan progress tracking."
+  - path: "files/thoughts/README.md"
+    target_path: "thoughts/README.md"
+    kind: notes
+    origin: implementation
+    evidence: "https://github.com/humanlayer/advanced-context-engineering-for-coding-agents"
+    description: "Directory guide for thoughts/research/ and thoughts/plans/ compaction artifacts."
+
+tested:
+  status: partial
+  date: "2026-12-25"
+  notes: "Passed node scripts/validate.ts (all 7 artifacts, schema, graph, frontmatter); live multi-file Claude Code eval pending."

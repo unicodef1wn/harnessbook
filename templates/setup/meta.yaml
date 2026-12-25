@@ -1,0 +1,91 @@
+id: example-engineer-setup
+title: "Short descriptive title of the workflow"
+summary: >
+  1-2 sentences in English explaining what this setup accomplishes and what
+  specific mechanism makes it worth adopting.
+
+author:
+  name: "First Last"
+  role: "Staff Engineer"
+  company: "Company"
+  handle: "@handle"
+  url: "https://example.com"
+
+provenance:
+  # official | reconstructed | hybrid
+  type: official
+  notes: "All config files are taken verbatim from the author's public repository."
+
+sources:
+  - title: "Talk, blog post, or repository title"
+    url: "https://github.com/owner/repo"
+    kind: repo # repo | video | blog | x | docs | gist
+    # timestamp: "12:40" # key timestamp for video sources
+    published_at: "2026-01-15"
+
+tools:
+  - claude-code # claude-code | codex
+
+# single-agent-loop | parallel-worktrees | plan-execute-review | subagent-delegation | ci-autonomous | multi-tool-handoff | hybrid
+orchestration_pattern: plan-execute-review
+
+tags:
+  - planning
+  - hooks
+  - verification
+
+building_blocks:
+  - category: instructions # instructions | orchestration | subagents | skills_commands | hooks_guardrails | verification | tooling_mcp | model_routing
+    title: "Concise repo rules in CLAUDE.md"
+    detail: "Keeps verification commands, coding conventions, and anti-patterns short so they stay in context."
+    evidence: "files/CLAUDE.md"
+  - category: verification
+    title: "Automated check loop before handoff"
+    detail: "Runs typecheck and targeted tests after every edit before reporting completion."
+    evidence: "14:20 in talk"
+
+workflow:
+  roles:
+    - id: planner
+      name: "Planner"
+      tool: claude-code
+      # model: only include if explicitly named or shown by the author
+      responsibility: "Explores the codebase and writes a short implementation plan."
+    - id: implementer
+      name: "Implementer"
+      tool: claude-code
+      responsibility: "Applies the approved plan and runs verification checks."
+
+  steps:
+    - id: plan
+      name: "Draft implementation plan"
+      actor: planner
+      input: "Issue or task description"
+      output: "File-level change plan"
+      next: [implement]
+      # timestamp: "08:15"
+    - id: implement
+      name: "Implement and verify"
+      actor: implementer
+      input: "Approved plan"
+      output: "Diff + passing checks"
+      next: []
+
+  stop_conditions:
+    - "All targeted tests and typechecks pass."
+    - "Human reviews the final diff before merging."
+
+  verification:
+    - "Unit test suite and linter run after code edits."
+
+artifacts:
+  - path: "files/CLAUDE.md"
+    target_path: "CLAUDE.md"
+    kind: instructions # instructions | subagent | skill | hook | config | command | mcp | script | notes
+    origin: verbatim # verbatim | excerpt | reconstructed
+    evidence: "https://github.com/owner/repo/blob/main/CLAUDE.md"
+    description: "Root instruction file with build/test commands and repo conventions."
+
+tested:
+  status: untested # untested | partial | verified
+  notes: ""

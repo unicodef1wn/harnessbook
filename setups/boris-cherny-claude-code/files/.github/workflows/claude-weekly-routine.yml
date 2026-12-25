@@ -1,0 +1,29 @@
+name: Claude Weekly Maintenance Routine
+
+on:
+  schedule:
+    # Runs every Monday at 09:00 UTC
+    - cron: "0 9 * * 1"
+  workflow_dispatch:
+
+jobs:
+  dead-code-and-docs-routine:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      pull-requests: write
+      issues: write
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 1
+
+      - name: Run autonomous maintenance routine
+        uses: anthropics/claude-code-action@v1
+        with:
+          anthropic_api_key: ${{ secrets.ANTHROPIC_API_KEY }}
+          prompt: >
+            Follow .claude/commands/routine-dead-code.md. Find high-confidence
+            dead code or stale docs, verify all checks pass, and open a small,
+            reviewable pull request if any safe cleanups are found.

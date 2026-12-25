@@ -1,0 +1,6 @@
+# Files copied/bridged automatically when Claude Code spawns an isolated git worktree
+# (`claude --worktree`, EnterWorktree, or subagent `isolation: worktree`).
+.env.example
+.nvmrc
+.node-version
+.claude/settings.local.json

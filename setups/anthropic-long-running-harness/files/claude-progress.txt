@@ -1,0 +1,7 @@
+# Claude Progress Log (Append-Only Session Handoff)
+
+## Session 0 — Initializer
+- Scaffolded repository structure and created `init.sh`.
+- Generated `feature_list.json` with all features initialized to `"passes": false`.
+- Created initial git commit on clean working tree.
+- Next: Run `./init.sh`, verify baseline health, and implement the first failing feature.

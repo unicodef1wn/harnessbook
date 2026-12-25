@@ -1,0 +1,20 @@
+# Local / internal working notes (not published)
+.internal/
+
+# Unused banner drafts (keep local, publish only assets/banner.jpg)
+assets/banner.png
+assets/banner.svg
+assets/banner-cobalt.svg
+assets/banner-noir.svg
+
+# OS & editor files
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+
+# Dependencies & build outputs
+node_modules/
+generated/
+dist/
+*.log

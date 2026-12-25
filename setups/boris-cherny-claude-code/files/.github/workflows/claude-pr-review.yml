@@ -1,0 +1,27 @@
+name: Claude Automated PR Review
+
+on:
+  pull_request:
+    types: [opened, synchronize, reopened]
+
+jobs:
+  claude-pr-review:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pull-requests: write
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 1
+
+      - name: Run Claude Code PR review
+        uses: anthropics/claude-code-action@v1
+        with:
+          anthropic_api_key: ${{ secrets.ANTHROPIC_API_KEY }}
+          prompt: >
+            Review this pull request against docs/PRODUCT.md, docs/SECURITY.md,
+            and .claude/rules/. Flag only high-signal bugs, security issues,
+            missing end-to-end verification, or unnecessary complexity. Keep
+            feedback concise and actionable.

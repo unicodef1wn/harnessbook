@@ -1,0 +1,41 @@
+name: Submit an Engineer Setup
+description: Propose a primary-source Claude Code or Codex workflow to add to Harnessbook
+title: "[Setup]: "
+labels: ["setup-proposal"]
+body:
+  - type: input
+    id: author
+    attributes:
+      label: Engineer or Team
+      placeholder: "e.g., Anthropic Engineering, Boris Cherny, OpenAI Codex Team"
+    validations:
+      required: true
+
+  - type: dropdown
+    id: tool
+    attributes:
+      label: Primary Tool
+      options:
+        - Claude Code
+        - Codex
+        - Both (Claude Code & Codex)
+    validations:
+      required: true
+
+  - type: textarea
+    id: sources
+    attributes:
+      label: Primary Source URL(s) & Timestamps
+      description: Link to the talk (with timestamps), engineering blog, thread, or public repo where the workflow is concretely shown.
+      placeholder: |
+        - https://... (14:20 — shows subagent setup and verification loop)
+    validations:
+      required: true
+
+  - type: textarea
+    id: highlights
+    attributes:
+      label: What makes this setup worth distilling?
+      description: List the concrete orchestration pattern, guardrails, hooks, or verification loop shown.
+    validations:
+      required: true

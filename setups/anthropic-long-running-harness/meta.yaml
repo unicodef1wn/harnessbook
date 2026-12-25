@@ -1,0 +1,202 @@
+id: anthropic-long-running-harness
+title: "Two-Agent Harness for Long-Running Coding Sessions"
+summary: >
+  Runnable Claude Code implementation of Anthropic Engineering's multi-session
+  harness: dedicated initializer and coding-worker subagents, /run-shift
+  command, default-FAIL feature_list.json, claude-progress.txt, init.sh, and a
+  Stop-hook guard (verify-handoff.mjs) that blocks deleting or weakening tests.
+
+author:
+  name: "Anthropic Engineering"
+  role: "Engineering Team"
+  company: "Anthropic"
+  url: "https://www.anthropic.com/engineering"
+
+provenance:
+  type: hybrid
+  notes: >
+    Two-agent lifecycle (Initializer Agent + Coding Agent), artifact names
+    (feature_list.json, claude-progress.txt, init.sh), JSON-over-Markdown
+    rationale, and strict no-test-deletion invariant come directly from
+    Anthropic's official engineering post. The subagent files, /run-shift
+    command, Stop hook, and verify-handoff.mjs script under files/ are runnable
+    Claude Code implementations operationalizing those mechanisms.
+
+sources:
+  - title: "Effective harnesses for long-running agents"
+    url: "https://www.anthropic.com/research/effective-harnesses-for-long-running-agents"
+    kind: blog
+    published_at: "2025-11-26"
+
+tools:
+  - claude-code
+
+orchestration_pattern: subagent-delegation
+
+tags:
+  - long-running
+  - subagents
+  - hooks
+  - handoff
+  - state-management
+  - verification
+
+building_blocks:
+  - category: subagents
+    title: "Two-phase subagents: initializer + coding-worker"
+    detail: >
+      Separates Session 1 environment setup (.claude/agents/initializer.md) from
+      repeatable Sessions 2..N shift execution (.claude/agents/coding-worker.md)
+      so each fresh context window follows a deterministic ritual.
+    evidence: "https://www.anthropic.com/research/effective-harnesses-for-long-running-agents"
+  - category: skills_commands
+    title: "Single entrypoint command (/run-shift)"
+    detail: >
+      Routes uninitialized repos to initializer and initialized repos to one
+      incremental coding-worker shift via .claude/commands/run-shift.md.
+    evidence: "https://www.anthropic.com/research/effective-harnesses-for-long-running-agents"
+  - category: instructions
+    title: "Default-FAIL feature_list.json + claude-progress.txt handoff"
+    detail: >
+      Stores granular end-to-end features in JSON (all passes: false initially)
+      paired with an append-only progress log and clean git commits between
+      context windows.
+    evidence: "https://www.anthropic.com/research/effective-harnesses-for-long-running-agents"
+  - category: hooks_guardrails
+    title: "Stop-hook anti-tamper guard (scripts/verify-handoff.mjs)"
+    detail: >
+      Zero-dependency Node script wired into .claude/settings.json Stop hook
+      that validates feature_list.json schema, checks claude-progress.txt and
+      init.sh, and fails against HEAD:feature_list.json if any feature was
+      deleted or its verification steps were edited.
+    evidence: "https://www.anthropic.com/research/effective-harnesses-for-long-running-agents"
+  - category: tooling_mcp
+    title: "Deterministic session boot via init.sh"
+    detail: >
+      Every coding-worker shift runs ./init.sh first to validate harness files,
+      boot services, and catch regressions before picking a new feature.
+    evidence: "https://www.anthropic.com/research/effective-harnesses-for-long-running-agents"
+
+workflow:
+  roles:
+    - id: initializer
+      name: "Initializer Subagent"
+      tool: claude-code
+      responsibility: "Runs once on Session 1 to scaffold the repo, write init.sh, generate feature_list.json (all passes: false), create claude-progress.txt, and make the initial commit."
+    - id: coder
+      name: "Coding Worker Subagent"
+      tool: claude-code
+      responsibility: "Runs in fresh context windows: executes boot ritual, fixes broken baseline first, implements and end-to-end verifies one feature, updates state files, and commits."
+    - id: guard
+      name: "Stop Hook (verify-handoff.mjs)"
+      tool: ci
+      responsibility: "Mechanically blocks session completion if feature_list.json is malformed, tests were deleted/weakened against HEAD, or handoff artifacts are missing."
+
+  steps:
+    - id: init-env
+      name: "Initialize harness artifacts (Session 1 only)"
+      actor: initializer
+      input: "High-level product specification via /run-shift"
+      output: "Repo scaffold + init.sh + feature_list.json + claude-progress.txt + initial git commit"
+      next: [boot]
+    - id: boot
+      name: "Session boot ritual"
+      actor: coder
+      input: "claude-progress.txt, git log, feature_list.json, ./init.sh"
+      output: "Verified running baseline (regressions fixed first if found)"
+      next: [implement-one]
+    - id: implement-one
+      name: "Implement one failing feature"
+      actor: coder
+      input: "Next feature with passes: false"
+      output: "Scoped implementation for one feature"
+      next: [verify-e2e]
+    - id: verify-e2e
+      name: "Run end-to-end verification"
+      actor: coder
+      input: "Running app + feature steps"
+      output: "Observed pass (flips passes: true only after proof)"
+      next: [guard-check]
+    - id: guard-check
+      name: "Run Stop hook (verify-handoff.mjs)"
+      actor: guard
+      input: "Working tree + HEAD:feature_list.json"
+      output: "Pass or anti-tamper Remediation error"
+      next: [implement-one, handoff]
+    - id: handoff
+      name: "Append claude-progress.txt and commit"
+      actor: coder
+      input: "Verified diff + passing handoff check"
+      output: "Clean git commit ready for the next context window"
+      next: [boot]
+
+  stop_conditions:
+    - "node scripts/verify-handoff.mjs exits 0 via the Stop hook."
+    - "All entries in feature_list.json have passes: true after real end-to-end verification."
+    - "Working tree is clean with a descriptive git commit and updated claude-progress.txt."
+
+  verification:
+    - "Baseline boot check via ./init.sh at the start of every session."
+    - "End-to-end functional verification of each feature's steps before flipping passes: true."
+    - "Mechanical Stop-hook check (scripts/verify-handoff.mjs) preventing test deletion or step tampering."
+
+artifacts:
+  - path: "files/CLAUDE.md"
+    target_path: "CLAUDE.md"
+    kind: instructions
+    origin: implementation
+    evidence: "https://www.anthropic.com/research/effective-harnesses-for-long-running-agents"
+    description: "Root harness rules covering boot ritual, single-feature increments, and no-test-deletion invariant."
+  - path: "files/.claude/agents/initializer.md"
+    target_path: ".claude/agents/initializer.md"
+    kind: subagent
+    origin: implementation
+    evidence: "https://www.anthropic.com/research/effective-harnesses-for-long-running-agents"
+    description: "Session 1 Initializer subagent definition for Claude Code."
+  - path: "files/.claude/agents/coding-worker.md"
+    target_path: ".claude/agents/coding-worker.md"
+    kind: subagent
+    origin: implementation
+    evidence: "https://www.anthropic.com/research/effective-harnesses-for-long-running-agents"
+    description: "Sessions 2..N Coding Worker subagent definition for Claude Code."
+  - path: "files/.claude/commands/run-shift.md"
+    target_path: ".claude/commands/run-shift.md"
+    kind: command
+    origin: implementation
+    evidence: "https://www.anthropic.com/research/effective-harnesses-for-long-running-agents"
+    description: "Slash command /run-shift routing to initializer or coding-worker automatically."
+  - path: "files/.claude/settings.json"
+    target_path: ".claude/settings.json"
+    kind: hook
+    origin: implementation
+    evidence: "https://www.anthropic.com/research/effective-harnesses-for-long-running-agents"
+    description: "Claude Code Stop hook invoking scripts/verify-handoff.mjs before session end."
+  - path: "files/scripts/verify-handoff.mjs"
+    target_path: "scripts/verify-handoff.mjs"
+    kind: script
+    origin: implementation
+    evidence: "https://www.anthropic.com/research/effective-harnesses-for-long-running-agents"
+    description: "Zero-dependency Node ESM guard validating feature_list.json schema, handoff files, and git anti-tamper rules."
+  - path: "files/feature_list.json"
+    target_path: "feature_list.json"
+    kind: config
+    origin: implementation
+    evidence: "https://www.anthropic.com/research/effective-harnesses-for-long-running-agents"
+    description: "Starter default-FAIL JSON feature backlog matching verify-handoff.mjs schema."
+  - path: "files/claude-progress.txt"
+    target_path: "claude-progress.txt"
+    kind: notes
+    origin: implementation
+    evidence: "https://www.anthropic.com/research/effective-harnesses-for-long-running-agents"
+    description: "Starter append-only cross-session handoff log."
+  - path: "files/init.sh"
+    target_path: "init.sh"
+    kind: script
+    origin: implementation
+    evidence: "https://www.anthropic.com/research/effective-harnesses-for-long-running-agents"
+    description: "Starter deterministic boot and baseline health-check script."
+
+tested:
+  status: partial
+  date: "2026-12-25"
+  notes: "Verified ./init.sh and node scripts/verify-handoff.mjs on clean files/ (exit 0: 0/2 passing, intact) and in an isolated git repo with tampered steps and a deleted feature (exit 1: caught both feature-list/no-steps-edit and feature-list/no-deletion with Remediation hints). Live multi-session Claude Code run still pending."

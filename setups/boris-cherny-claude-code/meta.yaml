@@ -1,0 +1,280 @@
+id: boris-cherny-claude-code
+title: "Cloud Projects, Auto Mode, Routines & Minimal CLAUDE.md (Dec 2026)"
+summary: >
+  Runnable Claude Code implementation of Boris Cherny's updated December 2026
+  workflow: cloud-first Projects with Auto Mode, scheduled autonomous Routines,
+  lean CLAUDE.md backed by path-scoped .claude/rules/ and docs/ principles,
+  metric-driven optimization loops, and ruthless end-to-end verification.
+
+author:
+  name: "Boris Cherny"
+  role: "Creator & Head of Claude Code"
+  company: "Anthropic"
+  handle: "@bcherny"
+  url: "https://x.com/bcherny"
+
+provenance:
+  type: hybrid
+  notes: >
+    Updated to Boris Cherny's December 23, 2026 X thread (2135821781680509089),
+    superseding his earlier January 2026 local-terminal setup. Core pillars
+    (cloud Projects, Auto Mode, scheduled Routines, lean CLAUDE.md +
+    .claude/rules/ + docs/ principles, metric-driven optimizations, automated
+    PR reviews, and e2e verification) come directly from the thread; files
+    under files/ are runnable Claude Code implementations without fabricating
+    private Anthropic prompts.
+
+sources:
+  - title: "Boris Cherny — How I use Claude Code today (Dec 2026 thread)"
+    url: "https://x.com/bcherny/status/2135821781680509089"
+    kind: x
+    published_at: "2026-12-23"
+  - title: "Previous baseline — Boris Cherny's Jan 2026 Claude Code setup thread"
+    url: "https://x.com/bcherny/status/2007179832300581177"
+    kind: x
+    published_at: "2026-01-02"
+
+tools:
+  - claude-code
+
+orchestration_pattern: subagent-delegation
+
+tags:
+  - cloud-projects
+  - auto-mode
+  - routines
+  - path-scoped-rules
+  - metric-optimization
+  - verification
+  - github-actions
+
+building_blocks:
+  - category: orchestration
+    title: "Cloud-first Projects (~95% of work) + parallel subagents"
+    detail: >
+      Moved away from juggling numbered local terminal tabs and manual worktrees
+      to asynchronous cloud Projects where a coordinator session dispatches
+      parallel subagents on cloud infrastructure.
+    evidence: "https://x.com/bcherny/status/2135821781680509089"
+  - category: hooks_guardrails
+    title: "Auto Mode as default with classifier guardrails"
+    detail: >
+      Runs unattended sessions in Auto Mode (a classifier reviews risky tool
+      calls in real time) instead of manual per-command approvals, reserving
+      human checkpoints for irreversible actions like pushes or deploys.
+    evidence: "https://x.com/bcherny/status/2135821781680509089"
+  - category: orchestration
+    title: "Scheduled Autonomous Routines"
+    detail: >
+      Background recurring jobs for dead-code removal, fuzz testing, doc drift
+      cleanup, and test pruning—implemented here via /routine-dead-code and a
+      weekly GitHub Actions cron workflow.
+    evidence: "https://x.com/bcherny/status/2135821781680509089"
+  - category: instructions
+    title: "Context minimalism: lean CLAUDE.md + .claude/rules/ + docs/ principles"
+    detail: >
+      Replaces bloated multi-hundred-line CLAUDE.md files with a minimal root
+      file pointing to path-scoped .claude/rules/ and concise principle docs
+      (docs/PRODUCT.md, docs/SECURITY.md).
+    evidence: "https://x.com/bcherny/status/2135821781680509089"
+  - category: skills_commands
+    title: "Outcome & metric-driven optimization loops"
+    detail: >
+      Gives models room to design solutions toward measurable targets (e.g.,
+      'CI P90 < 5 min', 'page load < 500ms') rather than micro-managing steps.
+    evidence: "https://x.com/bcherny/status/2135821781680509089"
+  - category: verification
+    title: "Ruthless end-to-end verification + automated @claude reviews"
+    detail: >
+      Pairs real execution verification (verify-app subagent, Playwright MCP
+      browser checks, tests) with automated PR reviews and PostToolUse
+      formatting hooks.
+    evidence: "https://x.com/bcherny/status/2135821781680509089"
+  - category: tooling_mcp
+    title: "MCP browser & external tool access (.mcp.json)"
+    detail: >
+      Connects Playwright MCP out of the box so Claude can inspect live UI
+      flows, console errors, and end-to-end behavior directly.
+    evidence: "https://x.com/bcherny/status/2135821781680509089"
+  - category: skills_commands
+    title: "Explanatory artifacts & whiteboard walkthroughs (/explain-codebase)"
+    detail: >
+      Generates Mermaid architecture diagrams and file:line walkthroughs to
+      rapidly onboard into unfamiliar subsystems.
+    evidence: "https://x.com/bcherny/status/2135821781680509089"
+
+workflow:
+  roles:
+    - id: human
+      name: "Engineer"
+      tool: human
+      responsibility: "Sets high-level outcomes or metric targets, reviews PRs and explanatory artifacts, and approves irreversible checkpoints."
+    - id: coordinator
+      name: "Claude Project Coordinator (Auto Mode)"
+      tool: claude-code
+      responsibility: "Runs in Auto Mode, delegates parallel research/implementation/cleanup subagents, and iterates against verification surfaces."
+    - id: verifier
+      name: "verify-app Subagent"
+      tool: claude-code
+      responsibility: "Runs typecheck, tests, and end-to-end smoke checks returning structured PASS/FAIL evidence."
+    - id: routine-bot
+      name: "Autonomous Routine / PR Action"
+      tool: ci
+      responsibility: "Executes scheduled weekly maintenance routines (dead code, stale docs) and handles @claude PR review updates."
+
+  steps:
+    - id: frame-goal
+      name: "Set outcome or metric target (less prescriptive)"
+      actor: human
+      input: "Feature outcome, 'too hard' task, or target metric (e.g., CI P90 < 5m)"
+      output: "Scoped goal inside a cloud Project or session"
+      next: [execute]
+    - id: execute
+      name: "Autonomous execution in Auto Mode with scoped rules"
+      actor: coordinator
+      input: "Minimal CLAUDE.md + path-scoped .claude/rules/ + docs/ principles"
+      output: "Formatted implementation + optional explanatory diagram/walkthrough"
+      next: [verify]
+    - id: verify
+      name: "End-to-end verification via verify-app"
+      actor: verifier
+      input: "Working tree + real execution surface"
+      output: "PASS/FAIL report with before/after measurements"
+      next: [review]
+    - id: review
+      name: "Human checkpoint & @claude PR review"
+      actor: human
+      input: "Verified PR"
+      output: "Merged PR + concise updates to docs/ or .claude/rules/"
+      next: [routines]
+    - id: routines
+      name: "Scheduled autonomous maintenance routines"
+      actor: routine-bot
+      input: "Weekly cron schedule + /routine-dead-code"
+      output: "Small cleanup PR removing dead code and doc drift"
+      next: []
+
+  stop_conditions:
+    - "verify-app returns PASS on real end-to-end verification checks."
+    - "Metric-driven tasks include verified before/after baseline numbers."
+    - "Human approves irreversible checkpoints (merge, deploy)."
+
+  verification:
+    - "End-to-end verification via verify-app subagent and path-scoped verification rule."
+    - "Deterministic PostToolUse formatting via scripts/auto-format.mjs."
+    - "Weekly scheduled maintenance routine checking dead code and stale docs."
+
+artifacts:
+  - path: "files/CLAUDE.md"
+    target_path: "CLAUDE.md"
+    kind: instructions
+    origin: implementation
+    evidence: "https://x.com/bcherny/status/2135821781680509089"
+    description: "Minimal <25-line root CLAUDE.md pointing to docs/ principles and verification commands."
+  - path: "files/.claude/rules/code-quality.md"
+    target_path: ".claude/rules/code-quality.md"
+    kind: instructions
+    origin: implementation
+    evidence: "https://x.com/bcherny/status/2135821781680509089"
+    description: "Path-scoped code quality, metric measurement, and dead-code rule for src/** and apps/**."
+  - path: "files/.claude/rules/verification.md"
+    target_path: ".claude/rules/verification.md"
+    kind: instructions
+    origin: implementation
+    evidence: "https://x.com/bcherny/status/2135821781680509089"
+    description: "Path-scoped end-to-end verification rule enforcing real execution checks."
+  - path: "files/docs/PRODUCT.md"
+    target_path: "docs/PRODUCT.md"
+    kind: notes
+    origin: implementation
+    evidence: "https://x.com/bcherny/status/2135821781680509089"
+    description: "Concise product & engineering principles replacing bloated inline CLAUDE.md rules."
+  - path: "files/docs/SECURITY.md"
+    target_path: "docs/SECURITY.md"
+    kind: notes
+    origin: implementation
+    evidence: "https://x.com/bcherny/status/2135821781680509089"
+    description: "Security and human-checkpoint guardrails for Auto Mode and scheduled routines."
+  - path: "files/.claude/settings.json"
+    target_path: ".claude/settings.json"
+    kind: hook
+    origin: implementation
+    evidence: "https://x.com/bcherny/status/2135821781680509089"
+    description: "Deny guardrails for secrets/destructive commands plus PostToolUse formatting hook."
+  - path: "files/.mcp.json"
+    target_path: ".mcp.json"
+    kind: mcp
+    origin: implementation
+    evidence: "https://x.com/bcherny/status/2135821781680509089"
+    description: "Project MCP configuration wiring @playwright/mcp for real end-to-end browser verification."
+  - path: "files/scripts/auto-format.mjs"
+    target_path: "scripts/auto-format.mjs"
+    kind: script
+    origin: implementation
+    evidence: "https://x.com/bcherny/status/2007179832300581177"
+    description: "Zero-dependency PostToolUse auto-formatter supporting Biome, Prettier, Ruff, and gofmt."
+  - path: "files/.claude/agents/code-simplifier.md"
+    target_path: ".claude/agents/code-simplifier.md"
+    kind: subagent
+    origin: implementation
+    evidence: "https://x.com/bcherny/status/2007179832300581177"
+    description: "Post-implementation subagent simplifying modified code without changing behavior."
+  - path: "files/.claude/agents/verify-app.md"
+    target_path: ".claude/agents/verify-app.md"
+    kind: subagent
+    origin: implementation
+    evidence: "https://x.com/bcherny/status/2135821781680509089"
+    description: "Read-only end-to-end verification subagent returning structured PASS/FAIL evidence."
+  - path: "files/.claude/commands/routine-dead-code.md"
+    target_path: ".claude/commands/routine-dead-code.md"
+    kind: command
+    origin: implementation
+    evidence: "https://x.com/bcherny/status/2135821781680509089"
+    description: "Autonomous maintenance routine command for cleaning dead code and stale docs."
+  - path: "files/.claude/commands/routine-fuzz.md"
+    target_path: ".claude/commands/routine-fuzz.md"
+    kind: command
+    origin: implementation
+    evidence: "https://x.com/bcherny/status/2135821781680509089"
+    description: "Autonomous fuzz-testing and crash-hunting routine saving minimal regression tests."
+  - path: "files/.claude/commands/explain-codebase.md"
+    target_path: ".claude/commands/explain-codebase.md"
+    kind: command
+    origin: implementation
+    evidence: "https://x.com/bcherny/status/2135821781680509089"
+    description: "Whiteboard architecture walkthrough and Mermaid diagram generator for unfamiliar code."
+  - path: "files/.claude/commands/optimize-metric.md"
+    target_path: ".claude/commands/optimize-metric.md"
+    kind: command
+    origin: implementation
+    evidence: "https://x.com/bcherny/status/2135821781680509089"
+    description: "Metric-driven optimization loop command with mandatory before/after profiling."
+  - path: "files/.claude/commands/commit-push-pr.md"
+    target_path: ".claude/commands/commit-push-pr.md"
+    kind: command
+    origin: implementation
+    evidence: "https://x.com/bcherny/status/2007179832300581177"
+    description: "Slash command /commit-push-pr gated on verify-app passing."
+  - path: "files/.github/workflows/claude-pr-memory.yml"
+    target_path: ".github/workflows/claude-pr-memory.yml"
+    kind: config
+    origin: implementation
+    evidence: "https://x.com/bcherny/status/2135821781680509089"
+    description: "GitHub Action enabling @claude PR comment automation."
+  - path: "files/.github/workflows/claude-pr-review.yml"
+    target_path: ".github/workflows/claude-pr-review.yml"
+    kind: config
+    origin: implementation
+    evidence: "https://x.com/bcherny/status/2135821781680509089"
+    description: "Automated PR review GitHub Action checking diffs against docs/PRODUCT.md, docs/SECURITY.md, and .claude/rules/."
+  - path: "files/.github/workflows/claude-weekly-routine.yml"
+    target_path: ".github/workflows/claude-weekly-routine.yml"
+    kind: config
+    origin: implementation
+    evidence: "https://x.com/bcherny/status/2135821781680509089"
+    description: "Scheduled weekly GitHub Action running the autonomous dead-code and doc-cleanup routine."
+
+tested:
+  status: partial
+  date: "2026-12-25"
+  notes: "Updated to Dec 23, 2026 thread (2135821781680509089). Passed node scripts/validate.ts (all 18 artifacts, schema, graph, frontmatter, JS/JSON syntax) and auto-format.mjs stdin smoke test; live Claude Code A/B eval pending."

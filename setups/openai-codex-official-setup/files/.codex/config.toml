@@ -1,0 +1,57 @@
+# Project-level OpenAI Codex CLI configuration (2026 production baseline)
+# Note: Codex requires trusting the project directory before applying .codex/config.toml.
+# Verify active layers anytime with `codex doctor` or `/debug-config` inside a session.
+
+# Pin your team's current Codex model explicitly if required:
+# model = "<your-codex-model>"
+model_reasoning_effort = "medium"
+
+# Safe default: edit inside workspace only, network disabled, prompt on boundary crossings.
+sandbox_mode = "workspace-write"
+approval_policy = "on-request"
+
+[sandbox_workspace_write]
+network_access = false
+# Add extra writable paths outside the repo only if genuinely required:
+# writable_roots = ["../shared-packages"]
+
+# Native multi-agent delegation limits
+[agents]
+max_threads = 4
+max_depth = 2
+
+# MCP servers (manage live status with `/mcp` inside a Codex session)
+[mcp_servers.context7]
+command = "npx"
+args = ["-y", "@upstash/context7-mcp"]
+startup_timeout_sec = 15
+
+[mcp_servers.github]
+url = "https://api.githubcopilot.com/mcp/"
+bearer_token_env_var = "GITHUB_PAT"
+startup_timeout_sec = 15
+
+# Fast local iteration profile (`codex --profile fast`)
+[profiles.fast]
+model_reasoning_effort = "low"
+sandbox_mode = "workspace-write"
+approval_policy = "on-request"
+approvals_reviewer = "auto_review"
+
+# Deep architecture & hard bugfix profile (`codex --profile deep`)
+[profiles.deep]
+model_reasoning_effort = "high"
+sandbox_mode = "workspace-write"
+approval_policy = "on-request"
+
+# Strict read-only diff & PR audit profile (`codex --profile review`)
+[profiles.review]
+model_reasoning_effort = "high"
+sandbox_mode = "read-only"
+approval_policy = "never"
+
+# Unattended CI profile inside an ephemeral container (`codex --profile ci`)
+[profiles.ci]
+model_reasoning_effort = "medium"
+sandbox_mode = "workspace-write"
+approval_policy = "never"

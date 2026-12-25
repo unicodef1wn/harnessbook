@@ -1,0 +1,21 @@
+# Project-level Codex configuration for an agent-first harness.
+# Copy to `.codex/config.toml` (project) or merge into `~/.codex/config.toml`.
+
+# Default working mode: Codex can edit workspace files and run local verification
+# commands inside the sandbox, requesting approval for actions outside policy.
+approval_policy = "on-request"
+sandbox_mode = "workspace-write"
+
+# Always discover AGENTS.md first; keep a generous cap while AGENTS.md stays ~100 lines.
+project_doc_fallback_filenames = ["AGENTS.md"]
+project_doc_max_bytes = 65536
+
+# Read-only profile for architecture review, planning, and audit passes.
+[profiles.readonly]
+approval_policy = "on-request"
+sandbox_mode = "read-only"
+
+# Doc-gardening profile for periodic anti-entropy PRs.
+[profiles.gardener]
+approval_policy = "on-request"
+sandbox_mode = "workspace-write"

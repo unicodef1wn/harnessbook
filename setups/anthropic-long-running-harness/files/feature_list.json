@@ -1,0 +1,25 @@
+[
+  {
+    "id": "feat-001",
+    "category": "functional",
+    "description": "User can create a new item and see it persisted after a full page reload.",
+    "steps": [
+      "Open the application root URL",
+      "Create a new item via the primary form",
+      "Reload the browser page",
+      "Verify the newly created item is still rendered"
+    ],
+    "passes": false
+  },
+  {
+    "id": "feat-002",
+    "category": "functional",
+    "description": "Invalid form input displays a clear validation error without crashing.",
+    "steps": [
+      "Open the application root URL",
+      "Submit the form with empty required fields",
+      "Verify an inline validation message appears and no unhandled console errors occur"
+    ],
+    "passes": false
+  }
+]

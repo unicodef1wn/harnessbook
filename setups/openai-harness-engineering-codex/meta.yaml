@@ -1,0 +1,208 @@
+id: openai-harness-engineering-codex
+title: "Harness Engineering with Codex (AGENTS.md Map + Structural Linter + Skills)"
+summary: >
+  Runnable Codex implementation of OpenAI Engineering's agent-first harness
+  ("Humans steer. Agents execute."): a ~60-line AGENTS.md map, docs/ system of
+  record, zero-dependency structural linter with remediation hints, exec-plans,
+  and doc-gardening skills.
+
+author:
+  name: "Ryan Lopopolo & OpenAI Engineering"
+  role: "Engineering Team"
+  company: "OpenAI"
+  url: "https://openai.com"
+
+provenance:
+  type: hybrid
+  notes: >
+    Workflow architecture, progressive disclosure (short AGENTS.md map into
+    docs/), forward-only layering, exec-plans (active/completed + tech-debt
+    tracker), doc-gardening anti-entropy passes, and mechanical linter
+    enforcement come from Ryan Lopopolo's February 2026 OpenAI Harness
+    Engineering post. All files under files/ are runnable implementations built
+    for Codex CLI based on those documented mechanisms.
+
+sources:
+  - title: "Harness engineering: leveraging Codex in an agent-first world"
+    url: "https://openai.com/index/harness-engineering/"
+    kind: blog
+    published_at: "2026-02-11"
+
+tools:
+  - codex
+
+orchestration_pattern: ci-autonomous
+
+tags:
+  - harness-engineering
+  - agents-md
+  - structural-tests
+  - custom-linters
+  - exec-plans
+  - doc-gardening
+
+building_blocks:
+  - category: instructions
+    title: "AGENTS.md as a compact Table of Contents (~60-100 lines)"
+    detail: >
+      Replaces monolithic instruction files with a short, durable entry map
+      injected at session start that routes Codex to deeper specs and plans in
+      docs/. Enforced mechanically by a line-count cap and dead-link check.
+    evidence: "https://openai.com/index/harness-engineering/"
+  - category: instructions
+    title: "Structured docs/ directory + exec-plans/ as system of record"
+    detail: >
+      Stores architecture invariants (docs/ARCHITECTURE.md), active/completed
+      execution plans (docs/exec-plans/active/, completed/), and tech debt
+      tracking inside the repo so Codex never relies on tribal knowledge.
+    evidence: "https://openai.com/index/harness-engineering/"
+  - category: hooks_guardrails
+    title: "Mechanical layer linter with inline remediation messages"
+    detail: >
+      Zero-dependency Node script (scripts/lint-arch.mjs) enforces forward-only
+      src/ layers (types -> config -> repo -> service -> runtime -> ui +
+      providers) and prints exact Remediation instructions on failure so Codex
+      self-corrects in the same loop.
+    evidence: "https://openai.com/index/harness-engineering/"
+  - category: skills_commands
+    title: "exec-plan and doc-gardening Codex skills"
+    detail: >
+      Packages multi-session execution planning and periodic anti-entropy
+      documentation audits as reusable project skills under .codex/skills/.
+    evidence: "https://openai.com/index/harness-engineering/"
+  - category: hooks_guardrails
+    title: "Scoped Codex sandbox & profiles (.codex/config.toml)"
+    detail: >
+      Configures workspace-write sandbox with on-request approvals by default,
+      plus dedicated readonly and gardener profiles for auditing and doc
+      cleanup.
+    evidence: "https://openai.com/index/harness-engineering/"
+  - category: verification
+    title: "Closed feedback loop (Inform -> Constrain -> Verify -> Correct)"
+    detail: >
+      Every change runs through tests, typecheck, and node scripts/lint-arch.mjs
+      whose deterministic diagnostics feed straight back into Codex before human
+      review.
+    evidence: "https://openai.com/index/harness-engineering/"
+
+workflow:
+  roles:
+    - id: human
+      name: "Engineer (Harness Designer)"
+      tool: human
+      responsibility: "Defines intent, reviews PRs, and encodes repeated agent mistakes into docs/ or scripts/lint-arch.mjs."
+    - id: codex-worker
+      name: "Codex Execution Agent"
+      tool: codex
+      responsibility: "Reads AGENTS.md map, tracks multi-file work via exec-plan skill, implements changes, and resolves linter/test diagnostics."
+    - id: codex-gardener
+      name: "Codex Doc-Gardener"
+      tool: codex
+      responsibility: "Periodically runs the doc-gardening skill to fix stale docs, dead links, and orphaned execution plans."
+    - id: ci
+      name: "Structural Linter & Test Suite"
+      tool: ci
+      responsibility: "Mechanically enforces AGENTS.md map integrity, src/ layer boundaries, type safety, and tests."
+
+  steps:
+    - id: steer
+      name: "Specify intent and scope"
+      actor: human
+      input: "Feature requirement or bug report"
+      output: "Task prompt referencing relevant docs/"
+      next: [plan]
+    - id: plan
+      name: "Orient via AGENTS.md & create active exec-plan"
+      actor: codex-worker
+      input: "AGENTS.md + docs/ARCHITECTURE.md + exec-plan skill"
+      output: "docs/exec-plans/active/<date>-<slug>.md"
+      next: [execute]
+    - id: execute
+      name: "Implement changes along enforced layer boundaries"
+      actor: codex-worker
+      input: "Active exec-plan + codebase"
+      output: "Code, tests, and updated docs/"
+      next: [verify]
+    - id: verify
+      name: "Run tests, typecheck, and scripts/lint-arch.mjs"
+      actor: ci
+      input: "Working tree"
+      output: "Pass or violation with inline Remediation instructions"
+      next: [execute, review]
+    - id: review
+      name: "Human PR review & plan archival"
+      actor: human
+      input: "Passing PR + completed exec-plan"
+      output: "Merged PR + plan moved to docs/exec-plans/completed/"
+      next: [garden]
+    - id: garden
+      name: "Periodic doc-gardening & anti-entropy pass"
+      actor: codex-gardener
+      input: "Repository docs/, AGENTS.md, tech-debt-tracker.md"
+      output: "Small cleanup PR keeping the harness fresh"
+      next: []
+
+  stop_conditions:
+    - "pnpm test, pnpm typecheck, and node scripts/lint-arch.mjs all exit 0."
+    - "Active exec-plan checklist is complete and moved to docs/exec-plans/completed/."
+    - "Human reviews and approves the pull request."
+
+  verification:
+    - "node scripts/lint-arch.mjs checks AGENTS.md line count, broken docs/ links, and src/ layer boundaries."
+    - "Automated test suite and typecheck feed failures directly back into Codex."
+    - "Periodic doc-gardening skill catches stale docs and orphaned plans."
+
+artifacts:
+  - path: "files/AGENTS.md"
+    target_path: "AGENTS.md"
+    kind: instructions
+    origin: implementation
+    evidence: "https://openai.com/index/harness-engineering/"
+    description: "Ready-to-use ~60-line Table-of-Contents AGENTS.md routing Codex into docs/, verification commands, and project skills."
+  - path: "files/.codex/config.toml"
+    target_path: ".codex/config.toml"
+    kind: config
+    origin: implementation
+    evidence: "https://github.com/openai/codex"
+    description: "Valid Codex CLI project config with workspace-write sandbox, AGENTS.md discovery, and readonly/gardener profiles."
+  - path: "files/scripts/lint-arch.mjs"
+    target_path: "scripts/lint-arch.mjs"
+    kind: script
+    origin: implementation
+    evidence: "https://openai.com/index/harness-engineering/"
+    description: "Zero-dependency Node ESM structural linter enforcing AGENTS.md size/links and src/ forward-only layers with inline Remediation hints."
+  - path: "files/docs/ARCHITECTURE.md"
+    target_path: "docs/ARCHITECTURE.md"
+    kind: notes
+    origin: implementation
+    evidence: "https://openai.com/index/harness-engineering/"
+    description: "System-of-record layering specification (types -> config -> repo -> service -> runtime -> ui + providers)."
+  - path: "files/docs/exec-plans/TEMPLATE.md"
+    target_path: "docs/exec-plans/TEMPLATE.md"
+    kind: notes
+    origin: implementation
+    evidence: "https://openai.com/index/harness-engineering/"
+    description: "Structured execution plan template for multi-file and multi-session Codex tasks."
+  - path: "files/docs/exec-plans/tech-debt-tracker.md"
+    target_path: "docs/exec-plans/tech-debt-tracker.md"
+    kind: notes
+    origin: implementation
+    evidence: "https://openai.com/index/harness-engineering/"
+    description: "Repository-level debt tracker used during execution and doc-gardening passes."
+  - path: "files/.codex/skills/exec-plan/SKILL.md"
+    target_path: ".codex/skills/exec-plan/SKILL.md"
+    kind: skill
+    origin: implementation
+    evidence: "https://openai.com/index/harness-engineering/"
+    description: "Codex skill for creating, tracking, and archiving execution plans under docs/exec-plans/."
+  - path: "files/.codex/skills/doc-gardening/SKILL.md"
+    target_path: ".codex/skills/doc-gardening/SKILL.md"
+    kind: skill
+    origin: implementation
+    evidence: "https://openai.com/index/harness-engineering/"
+    description: "Codex skill for periodic anti-entropy audits of AGENTS.md, docs/, and stale plans."
+
+tested:
+  status: partial
+  date: "2026-12-25"
+  notes: "Level-1 validation and lint-arch.mjs smoke tests (clean + 3 injected violations) passed. Waiting for a realistic multi-file Level-2 A/B benchmark before marking verified."

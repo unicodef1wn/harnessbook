@@ -1,0 +1,250 @@
+id: anthropic-internal-teams
+title: "Anthropic Internal Teams Full Stack (Worktrees + Path-Scoped Rules + Hooks + Isolated Security Reviewer)"
+summary: >
+  Production Claude Code 2026 harness distilled from Anthropic's internal teams
+  report ("How Anthropic teams use Claude Code"): native worktree isolation
+  (.worktreeinclude + worktree-spawn.sh), PreToolUse/Stop blocking hooks,
+  path-scoped .claude/rules/, isolated read-only infra-security-review subagent
+  with project memory, MCP wiring, and /interview + /checkpoint +
+  /update-claude-md workflows.
+
+author:
+  name: "Anthropic Internal Teams"
+  role: "Engineering, Security & Data Teams"
+  company: "Anthropic"
+  url: "https://www.anthropic.com/news/how-anthropic-teams-use-claude-code"
+
+provenance:
+  type: reconstructed
+  notes: >
+    Core workflows—parallel Claude Code instances across isolated git
+    worktrees, frequent checkpoint commits, "interview me" scoping, security
+    and infrastructure review, and living CLAUDE.md compounding—come from
+    Anthropic's public report "How Anthropic teams use Claude Code" paired with
+    2026 Claude Code primitives (.worktreeinclude, path-scoped .claude/rules/,
+    subagent isolation/memory, PreToolUse/Stop hooks). All files under files/
+    are clean, runnable implementations.
+
+sources:
+  - title: "How Anthropic teams use Claude Code"
+    url: "https://www.anthropic.com/news/how-anthropic-teams-use-claude-code"
+    kind: blog
+  - title: "Claude Code Documentation (Hooks, Subagents, Rules, Worktrees)"
+    url: "https://code.claude.com/docs"
+    kind: docs
+
+tools:
+  - claude-code
+
+orchestration_pattern: parallel-worktrees
+
+tags:
+  - parallel-worktrees
+  - worktreeinclude
+  - hooks
+  - path-scoped-rules
+  - checkpoints
+  - living-claude-md
+  - security-review
+  - mcp
+  - anthropic
+
+building_blocks:
+  - category: orchestration
+    title: "Native worktree isolation (.worktreeinclude + scripts/worktree-spawn.sh)"
+    detail: >
+      Bridges local env templates into ephemeral Claude Code worktrees via
+      .worktreeinclude and provides a shell helper for spawning parallel
+      branches without file collisions.
+    evidence: "https://www.anthropic.com/news/how-anthropic-teams-use-claude-code"
+  - category: hooks_guardrails
+    title: "PreToolUse infra guard & Stop worktree-hygiene hook (.claude/settings.json)"
+    detail: >
+      Pairs allow/deny permissions with two zero-dependency blocking hooks
+      (exit 2): guard-infra-bash.mjs blocks mutating Terraform/kubectl/SQL and
+      destructive git, while check-worktree-clean.mjs catches leaked .env/keys
+      and merge conflict markers on Stop.
+    evidence: "https://code.claude.com/docs"
+  - category: instructions
+    title: "Path-scoped .claude/rules/ + living CLAUDE.md (/update-claude-md)"
+    detail: >
+      Keeps CLAUDE.md lean (~25 lines) while loading infra/migration and
+      auth/security rules dynamically via YAML `paths:` frontmatter only when
+      matching files are touched.
+    evidence: "https://code.claude.com/docs"
+  - category: subagents
+    title: "Isolated read-only infra-security-review subagent (worktree + project memory)"
+    detail: >
+      Audits Terraform, migrations, auth, and IAM diffs using disallowedTools,
+      permissionMode: plan, isolation: worktree, and persistent project memory.
+    evidence: "https://www.anthropic.com/news/how-anthropic-teams-use-claude-code"
+  - category: skills_commands
+    title: "Interview-first scoping (/interview) & rollback checkpoints (/checkpoint)"
+    detail: >
+      Turns open-ended goals into explicit specs before coding and creates
+      clean git rollback points prior to autonomous refactor loops.
+    evidence: "https://www.anthropic.com/news/how-anthropic-teams-use-claude-code"
+  - category: tooling_mcp
+    title: "Project MCP wiring (.mcp.json)"
+    detail: >
+      Connects Context7 live docs and GitHub MCP (via ${GITHUB_PAT}) for
+      cross-repo PR and issue context.
+    evidence: "https://code.claude.com/docs"
+
+workflow:
+  roles:
+    - id: human
+      name: "Engineer"
+      tool: human
+      responsibility: "Spawns parallel worktrees, answers /interview scoping questions, approves checkpoints, and merges reviewed PRs."
+    - id: worker-session
+      name: "Parallel Claude Code Session"
+      tool: claude-code
+      responsibility: "Scopes the task, checkpoints before big edits, loads path-scoped rules automatically, implements changes, and compounds CLAUDE.md."
+    - id: hook-guard
+      name: "PreToolUse & Stop Hooks"
+      tool: ci
+      responsibility: "Deterministically blocks destructive infra/git Bash calls and enforces clean worktree hygiene before handoff."
+    - id: security-reviewer
+      name: "infra-security-review Subagent"
+      tool: claude-code
+      responsibility: "Runs an isolated read-only worktree audit of security, infrastructure, and migration diffs with persistent project memory."
+
+  steps:
+    - id: spawn
+      name: "Create an isolated git worktree per task"
+      actor: human
+      input: "Branch/task slug + .worktreeinclude"
+      output: "Clean parallel worktree workspace"
+      next: [interview]
+    - id: interview
+      name: "Run /interview for open-ended goals"
+      actor: worker-session
+      input: "Broad task description"
+      output: "Confirmed requirements, constraints, and test criteria"
+      next: [checkpoint]
+    - id: checkpoint
+      name: "Create /checkpoint commit before autonomous edits"
+      actor: worker-session
+      input: "Clean baseline state"
+      output: "Safe rollback point in git history"
+      next: [implement]
+    - id: implement
+      name: "Implement under PreToolUse infra guard & path-scoped rules"
+      actor: worker-session
+      input: "Confirmed scope + dynamically loaded .claude/rules/"
+      output: "Tested diff inside the isolated worktree"
+      next: [hook-check]
+    - id: hook-check
+      name: "Enforce PreToolUse infra guard & Stop worktree hygiene"
+      actor: hook-guard
+      input: "Bash commands + working tree status"
+      output: "Pass or exit 2 block with remediation hint"
+      next: [implement, security-audit, compound]
+    - id: security-audit
+      name: "Run isolated infra-security-review on sensitive diffs"
+      actor: security-reviewer
+      input: "git diff for auth/infra/migrations"
+      output: "Severity-ordered risk findings + updated project memory"
+      next: [implement, compound]
+    - id: compound
+      name: "Run /update-claude-md at session end"
+      actor: worker-session
+      input: "Session learnings and gotchas"
+      output: "Concise update to CLAUDE.md or .claude/rules/ + PR ready for review"
+      next: []
+
+  stop_conditions:
+    - "Project tests and typecheck pass in the worktree."
+    - "PreToolUse guard-infra-bash.mjs and Stop check-worktree-clean.mjs pass with zero blocks."
+    - "Sensitive infra/auth changes pass infra-security-review with no unresolved high/critical findings."
+
+  verification:
+    - "Automated test suite and typecheck inside the isolated worktree."
+    - "Deterministic PreToolUse and Stop hook scripts in .claude/settings.json."
+    - "Isolated read-only infra-security-review subagent audit for sensitive paths."
+
+artifacts:
+  - path: "files/CLAUDE.md"
+    target_path: "CLAUDE.md"
+    kind: instructions
+    origin: implementation
+    evidence: "https://www.anthropic.com/news/how-anthropic-teams-use-claude-code"
+    description: "Lean ~25-line CLAUDE.md routing to worktrees, path-scoped rules, hooks, and compounding commands."
+  - path: "files/.worktreeinclude"
+    target_path: ".worktreeinclude"
+    kind: config
+    origin: implementation
+    evidence: "https://code.claude.com/docs"
+    description: "Bridges .env.example, .nvmrc, .node-version, and .claude/settings.local.json into ephemeral Claude Code worktrees."
+  - path: "files/.claude/settings.json"
+    target_path: ".claude/settings.json"
+    kind: hook
+    origin: implementation
+    evidence: "https://code.claude.com/docs"
+    description: "Permissions allow/deny plus PreToolUse (guard-infra-bash.mjs) and Stop (check-worktree-clean.mjs) blocking hooks."
+  - path: "files/.mcp.json"
+    target_path: ".mcp.json"
+    kind: mcp
+    origin: implementation
+    evidence: "https://code.claude.com/docs"
+    description: "Project MCP configuration wiring Context7 docs and GitHub HTTP MCP."
+  - path: "files/.claude/rules/infra-and-migrations.md"
+    target_path: ".claude/rules/infra-and-migrations.md"
+    kind: instructions
+    origin: implementation
+    evidence: "https://code.claude.com/docs"
+    description: "Path-scoped rule loaded dynamically only when touching infra/**, *.tf, or migrations/SQL files."
+  - path: "files/.claude/rules/auth-and-security.md"
+    target_path: ".claude/rules/auth-and-security.md"
+    kind: instructions
+    origin: implementation
+    evidence: "https://code.claude.com/docs"
+    description: "Path-scoped rule loaded dynamically only when touching src/auth/**, src/security/**, or permissions/**."
+  - path: "files/.claude/agents/infra-security-review.md"
+    target_path: ".claude/agents/infra-security-review.md"
+    kind: subagent
+    origin: implementation
+    evidence: "https://www.anthropic.com/news/how-anthropic-teams-use-claude-code"
+    description: "Read-only subagent with disallowedTools, permissionMode: plan, isolation: worktree, and memory: project."
+  - path: "files/.claude/commands/interview.md"
+    target_path: ".claude/commands/interview.md"
+    kind: command
+    origin: implementation
+    evidence: "https://www.anthropic.com/news/how-anthropic-teams-use-claude-code"
+    description: "Slash command prompting Claude Code to interview the engineer on constraints and edge cases before coding."
+  - path: "files/.claude/commands/checkpoint.md"
+    target_path: ".claude/commands/checkpoint.md"
+    kind: command
+    origin: implementation
+    evidence: "https://www.anthropic.com/news/how-anthropic-teams-use-claude-code"
+    description: "Slash command creating a safe rollback commit checkpoint before risky or autonomous refactors."
+  - path: "files/.claude/commands/update-claude-md.md"
+    target_path: ".claude/commands/update-claude-md.md"
+    kind: command
+    origin: implementation
+    evidence: "https://www.anthropic.com/news/how-anthropic-teams-use-claude-code"
+    description: "End-of-session command capturing durable repo gotchas into CLAUDE.md or .claude/rules/."
+  - path: "files/scripts/worktree-spawn.sh"
+    target_path: "scripts/worktree-spawn.sh"
+    kind: script
+    origin: implementation
+    evidence: "https://www.anthropic.com/news/how-anthropic-teams-use-claude-code"
+    description: "Bash helper to create an isolated git worktree and branch for a parallel Claude Code session."
+  - path: "files/scripts/guard-infra-bash.mjs"
+    target_path: "scripts/guard-infra-bash.mjs"
+    kind: script
+    origin: implementation
+    evidence: "https://code.claude.com/docs"
+    description: "Zero-dependency PreToolUse Bash hook exiting 2 on mutating Terraform/kubectl, destructive SQL, or destructive git."
+  - path: "files/scripts/check-worktree-clean.mjs"
+    target_path: "scripts/check-worktree-clean.mjs"
+    kind: script
+    origin: implementation
+    evidence: "https://code.claude.com/docs"
+    description: "Zero-dependency Stop hook exiting 2 if untracked secrets (.env, *.pem, *.key) or merge conflict markers exist."
+
+tested:
+  status: partial
+  date: "2026-12-25"
+  notes: "Passed node scripts/validate.ts (all 13 artifacts, schema, graph, JSON, JS/Bash syntax, frontmatter); live Claude Code A/B eval pending."

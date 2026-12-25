@@ -1,0 +1,183 @@
+id: andrej-karpathy-agent-rules
+title: "4 Behavioral Guardrails + Mechanical Surgical Hooks (Karpathy Rules)"
+summary: >
+  Mechanically enforced behavioral harness for Claude Code and Codex distilled
+  from Andrej Karpathy's observations on coding-agent failure modes: 4 concise
+  rules (Think Before Coding, Simplicity First, Surgical Changes, Goal-Driven
+  Execution) backed by Claude Code PreToolUse/Stop blocking hooks and a strict
+  Codex sandbox config.
+
+author:
+  name: "Andrej Karpathy"
+  role: "AI Researcher & Educator"
+  company: "Eureka Labs"
+  handle: "@karpathy"
+  url: "https://x.com/karpathy"
+
+provenance:
+  type: reconstructed
+  notes: >
+    The four behavioral failure modes (silent assumptions, over-engineering,
+    unsolicited edits to adjacent code, and vague unverified execution) come
+    from Andrej Karpathy's public posts on X about LLM coding pitfalls.
+    CLAUDE.md, AGENTS.md, .claude/settings.json, .codex/config.toml, and the
+    two Node guard scripts under files/ are clean, drop-in implementations
+    mechanically enforcing those four guardrails for Claude Code and Codex.
+
+sources:
+  - title: "Andrej Karpathy on X — LLM coding agent pitfalls & behavioral guardrails"
+    url: "https://x.com/karpathy"
+    kind: x
+  - title: "Community distillation of Karpathy's LLM coding guidelines"
+    url: "https://github.com/forrestchang/andrej-karpathy-skills"
+    kind: repo
+
+tools:
+  - claude-code
+  - codex
+
+orchestration_pattern: single-agent-loop
+
+tags:
+  - guardrails
+  - hooks
+  - minimalism
+  - claude-md
+  - agents-md
+  - surgical-changes
+  - cross-tool
+
+building_blocks:
+  - category: instructions
+    title: "Think Before Coding & Simplicity First (~35-line CLAUDE.md / AGENTS.md)"
+    detail: >
+      Forces the agent to surface assumptions and tradeoffs before editing and
+      bans speculative wrappers, premature abstractions, or bloated frameworks.
+    evidence: "https://x.com/karpathy"
+  - category: hooks_guardrails
+    title: "PreToolUse surgical blocker (scripts/guard-surgical.mjs)"
+    detail: >
+      Deterministic Claude Code PreToolUse hook reading JSON stdin and exiting
+      with code 2 to block repo-wide formatters (prettier --write ., eslint
+      --fix .), unsolicited lockfile churn, .env reads/edits, and destructive
+      git commands.
+    evidence: "https://x.com/karpathy"
+  - category: hooks_guardrails
+    title: "Stop-hook diff-scope gate (scripts/check-diff-scope.mjs --hook)"
+    detail: >
+      Runs automatically on Claude Code Stop events (and manually in Codex) to
+      block oversized diffs (>10 files or >300 changed lines by default) with
+      inline remediation instructions.
+    evidence: "https://x.com/karpathy"
+  - category: hooks_guardrails
+    title: "Strict network-off Codex config (.codex/config.toml)"
+    detail: >
+      Pairs AGENTS.md with high reasoning effort, workspace-write + on-request
+      approvals, network_access=false, and a read-only audit profile.
+    evidence: "https://x.com/karpathy"
+  - category: verification
+    title: "Goal-Driven Execution (verifiable pass criteria first)"
+    detail: >
+      Turns vague prompts into concrete, testable acceptance criteria and loops
+      until objective checks pass alongside the surgical diff-scope audit.
+    evidence: "https://x.com/karpathy"
+
+workflow:
+  roles:
+    - id: human
+      name: "Engineer"
+      tool: human
+      responsibility: "Provides the goal, resolves surfaced ambiguities, and approves any intentional large refactor."
+    - id: coding-agent
+      name: "Claude Code / Codex Session"
+      tool: claude-code
+      responsibility: "Applies the 4 behavioral rules: surfaces assumptions, writes minimal surgical edits, and verifies against objective criteria."
+    - id: hook-guard
+      name: "PreToolUse & Stop Guard Hooks"
+      tool: ci
+      responsibility: "Deterministically blocks non-surgical commands/edits (exit 2) and flags oversized diffs before handoff."
+
+  steps:
+    - id: clarify
+      name: "State assumptions & define verifiable goal"
+      actor: coding-agent
+      input: "User task"
+      output: "Explicit assumptions, tradeoffs, and measurable pass criteria"
+      next: [confirm, implement]
+    - id: confirm
+      name: "Human resolves ambiguity if flagged"
+      actor: human
+      input: "Questions or tradeoffs from agent"
+      output: "Confirmed scope"
+      next: [implement]
+    - id: implement
+      name: "Write minimal, surgical changes under PreToolUse guard"
+      actor: coding-agent
+      input: "Confirmed scope + codebase"
+      output: "Tightly scoped edits"
+      next: [pre-guard]
+    - id: pre-guard
+      name: "Enforce PreToolUse surgical check & Stop diff-scope gate"
+      actor: hook-guard
+      input: "Tool call payload + git diff --numstat"
+      output: "Pass or exit 2 block with remediation hint"
+      next: [implement, review]
+    - id: review
+      name: "Human reviews compact, verified diff"
+      actor: human
+      input: "Verified surgical diff"
+      output: "Merged change"
+      next: []
+
+  stop_conditions:
+    - "All ambiguities are clarified before writing dependent code."
+    - "PreToolUse guard-surgical.mjs passes with zero blocked actions."
+    - "Objective verification commands pass and Stop hook check-diff-scope.mjs exits 0."
+
+  verification:
+    - "Automated test suite passes against the goal criteria defined before coding."
+    - "PreToolUse hook blocks repo-wide formatters, lockfile churn, and destructive git commands (exit 2)."
+    - "Stop hook check-diff-scope.mjs --hook audits changed file count and line churn."
+
+artifacts:
+  - path: "files/CLAUDE.md"
+    target_path: "CLAUDE.md"
+    kind: instructions
+    origin: implementation
+    evidence: "https://x.com/karpathy"
+    description: "Concise ~35-line CLAUDE.md encoding Karpathy's 4 behavioral rules for Claude Code."
+  - path: "files/AGENTS.md"
+    target_path: "AGENTS.md"
+    kind: instructions
+    origin: implementation
+    evidence: "https://x.com/karpathy"
+    description: "Equivalent ~35-line AGENTS.md encoding the same 4 behavioral rules for Codex."
+  - path: "files/.claude/settings.json"
+    target_path: ".claude/settings.json"
+    kind: hook
+    origin: implementation
+    evidence: "https://x.com/karpathy"
+    description: "Claude Code permissions.deny + PreToolUse (guard-surgical.mjs) and Stop (check-diff-scope.mjs --hook) enforcement."
+  - path: "files/.codex/config.toml"
+    target_path: ".codex/config.toml"
+    kind: config
+    origin: implementation
+    evidence: "https://x.com/karpathy"
+    description: "Strict network-off Codex config with high reasoning effort and read-only audit profile."
+  - path: "files/scripts/guard-surgical.mjs"
+    target_path: "scripts/guard-surgical.mjs"
+    kind: script
+    origin: implementation
+    evidence: "https://x.com/karpathy"
+    description: "Zero-dependency Claude Code PreToolUse hook reading JSON stdin and exiting 2 to block repo-wide formatters, lockfile edits, and destructive git."
+  - path: "files/scripts/check-diff-scope.mjs"
+    target_path: "scripts/check-diff-scope.mjs"
+    kind: script
+    origin: implementation
+    evidence: "https://x.com/karpathy"
+    description: "Zero-dependency Node ESM script checking git diff file count and line churn (supports --hook exit 2 for Claude Code Stop hook)."
+
+tested:
+  status: partial
+  date: "2026-12-25"
+  notes: "Passed node scripts/validate.ts (all 6 artifacts, schema, graph, JSON, JS syntax); live A/B eval pending."

@@ -1,0 +1,9 @@
+# AGENTS.override.md (Local Example)
+# Copy to `AGENTS.override.md` and add `AGENTS.override.md` to `.gitignore`.
+# Codex loads this on top of `AGENTS.md` for temporary local focus.
+
+## Current Session Focus
+
+- Limit edits to `src/payments/` and `tests/payments/`.
+- Run only `pnpm test tests/payments` during tight iteration; run the full suite once at the end.
+- Do not modify database migrations or shared schema files in this branch.

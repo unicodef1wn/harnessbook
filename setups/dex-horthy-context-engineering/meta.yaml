@@ -176,6 +176,24 @@ artifacts:
     origin: implementation
     evidence: "https://github.com/humanlayer/advanced-context-engineering-for-coding-agents"
     description: "Directory guide for thoughts/research/ and thoughts/plans/ compaction artifacts."
+  - path: "files/.claude/settings.json"
+    target_path: ".claude/settings.json"
+    kind: config
+    origin: implementation
+    evidence: "https://github.com/humanlayer/humanlayer"
+    description: "Permissions and Stop hook wiring check-compaction.mjs."
+  - path: "files/hack/verify.sh"
+    target_path: "hack/verify.sh"
+    kind: script
+    origin: implementation
+    evidence: "https://github.com/humanlayer/humanlayer (hack/ deterministic verification scripts)"
+    description: "Deterministic verification entrypoint run at the end of each implementation phase."
+  - path: "files/scripts/check-compaction.mjs"
+    target_path: "scripts/check-compaction.mjs"
+    kind: hook
+    origin: implementation
+    evidence: "RPI upstream compaction enforcement"
+    description: "Stop hook ensuring multi-file code changes have a compacted brief under thoughts/plans/ or thoughts/research/."
 
 tested:
   status: partial

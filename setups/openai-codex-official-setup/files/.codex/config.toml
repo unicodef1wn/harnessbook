@@ -9,6 +9,14 @@ model_reasoning_effort = "medium"
 # Safe default: edit inside workspace only, network disabled, prompt on boundary crossings.
 sandbox_mode = "workspace-write"
 approval_policy = "on-request"
+project_doc_max_bytes = 32768
+project_doc_fallback_filenames = ["AGENTS.md", "AGENTS.override.md"]
+
+[tools]
+web_search = "cached"
+
+[skills.bundled]
+enabled = true
 
 [sandbox_workspace_write]
 network_access = false

@@ -17,8 +17,9 @@
  */
 
 import fs from "node:fs";
+import os from "node:os";
 import path from "node:path";
-import { execFileSync } from "node:child_process";
+import { execFileSync, spawnSync } from "node:child_process";
 
 const ROOT = process.cwd();
 const SETUPS_DIR = path.join(ROOT, "setups");
@@ -234,6 +235,7 @@ function validateSetup(slug: string) {
   }
 
   // Artifacts existence & Level-1 syntax checks
+  const declaredPaths = new Set<string>();
   if (!Array.isArray(meta.artifacts) || meta.artifacts.length === 0) {
     err(slug, "At least one artifact is required.");
   } else {
@@ -242,11 +244,100 @@ function validateSetup(slug: string) {
         err(slug, `Invalid artifact origin "${art.origin}" for ${art.path}.`);
       }
       if (art.path) {
+        declaredPaths.add(art.path.replace(/\\/g, "/"));
         checkArtifactFile(slug, setupDir, art.path);
       } else {
         err(slug, "Artifact entry missing path.");
       }
     }
+  }
+
+  // Ensure no forgotten files exist under files/ outside meta.yaml artifacts
+  const filesRoot = path.join(setupDir, "files");
+  if (fs.existsSync(filesRoot)) {
+    const walk = (dir: string) => {
+      for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+        const full = path.join(dir, entry.name);
+        if (entry.isDirectory()) {
+          walk(full);
+        } else {
+          const base = path.basename(full);
+          if (base === ".gitkeep" || base === "README.md") continue;
+          const rel = path.relative(setupDir, full).replace(/\\/g, "/");
+          if (!declaredPaths.has(rel)) {
+            err(slug, `Unregistered file under files/ (missing from meta.yaml artifacts): ${rel}`);
+          }
+        }
+      }
+    };
+    walk(filesRoot);
+  }
+}
+
+function validateRepoHealth() {
+  // 1. README.md: no broken local links, no em/en dashes
+  const readmePath = path.join(ROOT, "README.md");
+  if (fs.existsSync(readmePath)) {
+    const readme = fs.readFileSync(readmePath, "utf8");
+    if (/[—–]/.test(readme)) {
+      err("repo", "README.md contains em/en dashes (— or –). Keep prose dash-free.");
+    }
+    for (const m of readme.matchAll(/\]\(([^)#]+)\)/g)) {
+      const target = m[1];
+      if (/^https?:\/\//.test(target)) continue;
+      if (!fs.existsSync(path.join(ROOT, target))) {
+        err("repo", `README.md contains broken local link: ${target}`);
+      }
+    }
+  }
+
+  // 2. CLI bin/harnessbook.mjs syntax, executable bit, and E2E merge + doctor smoke test
+  const cliPath = path.join(ROOT, "bin", "harnessbook.mjs");
+  if (!fs.existsSync(cliPath)) return;
+
+  try {
+    execFileSync(process.execPath, ["--check", cliPath], { stdio: "pipe" });
+  } catch (e) {
+    err("repo", `bin/harnessbook.mjs syntax check failed: ${(e as Error).message}`);
+    return;
+  }
+
+  if (process.platform !== "win32" && !(fs.statSync(cliPath).mode & 0o111)) {
+    err("repo", "bin/harnessbook.mjs is missing executable (+x) permission.");
+  }
+
+  const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "harnessbook-validate-"));
+  try {
+    const listRes = spawnSync(process.execPath, [cliPath, "list"], { encoding: "utf8" });
+    if (listRes.status !== 0) {
+      err("repo", `CLI \`harnessbook list\` failed: ${listRes.stderr || listRes.stdout}`);
+    }
+
+    const add1 = spawnSync(process.execPath, [cliPath, "add", "andrej-karpathy-agent-rules", "--target", tmp], {
+      encoding: "utf8",
+    });
+    const add2 = spawnSync(
+      process.execPath,
+      [cliPath, "add", "spotify-honk-claude-code", "--only", "hooks,scripts", "--target", tmp],
+      { encoding: "utf8" }
+    );
+    if (add1.status !== 0 || add2.status !== 0) {
+      err("repo", `CLI \`harnessbook add\` smoke test failed.`);
+    } else {
+      const mergedPath = path.join(tmp, ".claude", "settings.json");
+      const merged = JSON.parse(fs.readFileSync(mergedPath, "utf8"));
+      if ((merged.hooks?.PreToolUse?.length ?? 0) < 2 || (merged.hooks?.Stop?.length ?? 0) < 2) {
+        err("repo", "CLI JSON merge did not preserve hooks from both setups.");
+      }
+      const docRes = spawnSync(process.execPath, [cliPath, "doctor", tmp], { encoding: "utf8" });
+      if (docRes.status !== 0) {
+        err("repo", `CLI \`harnessbook doctor\` failed on merged repo:\n${docRes.stdout}`);
+      }
+    }
+  } catch (e) {
+    err("repo", `CLI smoke test threw error: ${(e as Error).message}`);
+  } finally {
+    fs.rmSync(tmp, { recursive: true, force: true });
   }
 }
 
@@ -264,6 +355,8 @@ const slugs = fs
 for (const slug of slugs) {
   validateSetup(slug);
 }
+
+validateRepoHealth();
 
 if (errors.length > 0) {
   console.error(`\n[validate] FAILED with ${errors.length} error(s):\n`);

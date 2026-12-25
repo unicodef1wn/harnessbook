@@ -1,0 +1,16 @@
+# Codex CLI configuration for Karpathy Autoresearch Ratchet Loop
+sandbox_mode = "workspace-write"
+approval_policy = "on-request"
+project_doc_max_bytes = 32768
+project_doc_fallback_filenames = ["AGENTS.md", "program.md"]
+
+[sandbox_workspace_write]
+network_access = false
+
+[tools]
+web_search = "disabled"
+
+[profiles.ratchet]
+model_reasoning_effort = "high"
+approval_policy = "never"
+sandbox_mode = "workspace-write"

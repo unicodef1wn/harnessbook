@@ -1,0 +1,180 @@
+id: peter-steinberger-two-context-spec
+title: "Two-Context Spec & Parallel VibeTunnel Fleet"
+summary: "CLI-first parallel Claude Code workflow that splits design into a concise docs/spec.md context and runs 3-8 autonomous worktree sessions tracked through VibeTunnel and deterministic guard hooks."
+author:
+  name: "Peter Steinberger"
+  role: "Founder & Independent Engineer (VibeTunnel, OpenClaw)"
+  company: "Amantus AI / Independent"
+  handle: "@steipete"
+  url: "https://steipete.me"
+provenance:
+  type: reconstructed
+  notes: "Distilled from Peter Steinberger's public engineering posts ('Just Talk To It' and the VibeTunnel launch post) and the public amantus-ai/vibetunnel repository. The CLAUDE.md rules, /spec and /ship commands, .worktreeinclude, vt-fleet.sh launcher, and PreToolUse/Stop guard hooks are runnable implementations of his documented workflow."
+sources:
+  - title: "Just Talk To It: the no-bs Way of Agentic Engineering"
+    url: "https://steipete.me/posts/just-talk-to-it/"
+    kind: blog
+    published_at: "2025-10-14"
+  - title: "VibeTunnel: Turn Any Browser into Your Mac Terminal"
+    url: "https://steipete.me/posts/2025/vibetunnel-turn-any-browser-into-your-mac-terminal/"
+    kind: blog
+    published_at: "2025-06-15"
+  - title: "amantus-ai/vibetunnel"
+    url: "https://github.com/amantus-ai/vibetunnel"
+    kind: repo
+  - title: "steipete/agent-scripts"
+    url: "https://github.com/steipete/agent-scripts"
+    kind: repo
+tools:
+  - claude-code
+orchestration_pattern: parallel-worktrees
+tags:
+  - parallel-sessions
+  - vibetunnel
+  - two-context-spec
+  - cli-first
+  - worktrees
+  - hooks
+building_blocks:
+  - category: instructions
+    title: "CLI-first zero-MCP-bloat CLAUDE.md"
+    detail: "Keep root instructions short and point agents to small subsystem docs (docs/*.md) and direct CLI commands instead of loading dozens of heavy MCP servers into context."
+    evidence: "steipete.me/posts/just-talk-to-it/ + files/CLAUDE.md"
+  - category: orchestration
+    title: "Two-Context Spec split (design vs execution)"
+    detail: "Draft architecture, constraints, and acceptance checks into docs/spec.md in Context 1 (/spec), then execute autonomously from a clean Context 2 (/ship) in an isolated git worktree."
+    evidence: "files/.claude/commands/spec.md + files/.claude/commands/ship.md + files/docs/spec.md"
+  - category: orchestration
+    title: "Parallel worktree fleet with VibeTunnel titles"
+    detail: "Spawn 3-8 concurrent Claude Code worktree sessions with explicit OSC/vt title tags so every browser or terminal tab shows the exact task slug and branch."
+    evidence: "amantus-ai/vibetunnel + files/scripts/vt-fleet.sh"
+  - category: hooks_guardrails
+    title: "PreToolUse parallel-scope guard (exit 2)"
+    detail: "Blocks destructive git commands (reset --hard, force push, cross-worktree writes) before they execute across concurrent sessions."
+    evidence: "files/.claude/settings.json + files/scripts/guard-parallel-scope.mjs"
+  - category: verification
+    title: "Stop hook fast test & spec hygiene gate"
+    detail: "Runs the configured verification command and checks for unresolved conflict markers before a parallel worker marks its turn complete."
+    evidence: "files/.claude/settings.json + files/scripts/verify-spec-loop.mjs"
+workflow:
+  roles:
+    - id: human
+      name: "Orchestrator Engineer"
+      tool: human
+      responsibility: "Defines high-level architecture in docs/spec.md, launches parallel worktree tabs, and reviews completed diffs."
+    - id: spec_session
+      name: "Context 1: Spec Session"
+      tool: claude-code
+      responsibility: "Reads subsystem docs, resolves ambiguities, and writes a tight docs/spec.md with concrete verification commands."
+    - id: fleet_worker
+      name: "Context 2: Parallel Worktree Worker"
+      tool: claude-code
+      responsibility: "Executes one scoped task from docs/spec.md inside an isolated worktree while keeping its VibeTunnel title updated."
+  steps:
+    - id: draft_spec
+      name: "Draft or refine docs/spec.md"
+      actor: spec_session
+      input: "User problem statement and relevant docs/*.md subsystem files"
+      output: "Concrete docs/spec.md with scope, non-goals, and verification commands"
+      next: [spawn_fleet]
+    - id: spawn_fleet
+      name: "Launch parallel worktree sessions via vt-fleet.sh"
+      actor: human
+      input: "One or more task slugs from docs/spec.md"
+      output: "Isolated git worktrees with labeled VibeTunnel / terminal tabs"
+      next: [execute_worktree]
+    - id: execute_worktree
+      name: "Implement and run fast CLI verification loop"
+      actor: fleet_worker
+      input: "docs/spec.md and isolated worktree checkout"
+      output: "Tested code changes passing PreToolUse and Stop hooks"
+      next: [review_diff]
+    - id: review_diff
+      name: "Inspect diff and merge or iterate"
+      actor: human
+      input: "Clean branch diff and verification summary"
+      output: "Merged commit or follow-up spec note"
+      next: []
+  stop_conditions:
+    - "All acceptance items in docs/spec.md are checked off and the verification command passes."
+    - "PreToolUse guard blocks a destructive or cross-worktree operation and requires human approval."
+  verification:
+    - "PreToolUse hook (scripts/guard-parallel-scope.mjs) blocks destructive git operations and out-of-worktree edits with exit code 2."
+    - "Stop hook (scripts/verify-spec-loop.mjs) blocks stopping if conflict markers exist or VERIFY_CMD fails."
+artifacts:
+  - path: "files/CLAUDE.md"
+    target_path: "CLAUDE.md"
+    kind: instructions
+    origin: implementation
+    evidence: "steipete.me/posts/just-talk-to-it/"
+    description: "Lean CLI-first root instructions for Two-Context Spec and parallel worktree execution."
+  - path: "files/.worktreeinclude"
+    target_path: ".worktreeinclude"
+    kind: config
+    origin: implementation
+    evidence: "Claude Code native worktree bootstrap support"
+    description: "Copies local env and test fixtures into every new worktree created for parallel workers."
+  - path: "files/.claude/settings.json"
+    target_path: ".claude/settings.json"
+    kind: config
+    origin: implementation
+    evidence: "Claude Code hooks + permissions specification"
+    description: "Configures CLI-first tool permissions and wires PreToolUse and Stop guard scripts."
+  - path: "files/.claude/commands/spec.md"
+    target_path: ".claude/commands/spec.md"
+    kind: command
+    origin: implementation
+    evidence: "Two-Context Spec workflow (Context 1)"
+    description: "Slash command /spec to turn a rough idea into a tight docs/spec.md before spawning workers."
+  - path: "files/.claude/commands/ship.md"
+    target_path: ".claude/commands/ship.md"
+    kind: command
+    origin: implementation
+    evidence: "Two-Context Spec workflow (Context 2)"
+    description: "Slash command /ship to execute docs/spec.md autonomously with fast CLI verification."
+  - path: "files/docs/spec.md"
+    target_path: "docs/spec.md"
+    kind: notes
+    origin: implementation
+    evidence: "Two-Context Spec handoff artifact"
+    description: "Template spec separating Context 1 design constraints from Context 2 execution checklist."
+  - path: "files/scripts/vt-fleet.sh"
+    target_path: "scripts/vt-fleet.sh"
+    kind: script
+    origin: implementation
+    evidence: "github.com/amantus-ai/vibetunnel (vt title + parallel worktree workflow)"
+    description: "Creates isolated git worktrees per task slug, labels tabs via vt title / OSC, and starts Claude Code."
+  - path: "files/scripts/guard-parallel-scope.mjs"
+    target_path: "scripts/guard-parallel-scope.mjs"
+    kind: hook
+    origin: implementation
+    evidence: "Claude Code PreToolUse exit-2 deterministic guard"
+    description: "Blocks destructive git commands and writes outside the current worktree root."
+  - path: "files/scripts/verify-spec-loop.mjs"
+    target_path: "scripts/verify-spec-loop.mjs"
+    kind: hook
+    origin: implementation
+    evidence: "Claude Code Stop exit-2 verification gate"
+    description: "Checks for conflict markers and runs VERIFY_CMD before letting a worker stop."
+  - path: "files/scripts/fleet-status.mjs"
+    target_path: "scripts/fleet-status.mjs"
+    kind: script
+    origin: implementation
+    evidence: "Parallel 3-8 worktree supervision dashboard"
+    description: "Prints a compact table of all git worktrees, branch, dirty file count, docs/spec.md checklist progress, and last commit age."
+  - path: "files/scripts/notify-idle.mjs"
+    target_path: "scripts/notify-idle.mjs"
+    kind: hook
+    origin: implementation
+    evidence: "Claude Code Notification hook for parallel Ghostty/VibeTunnel tabs"
+    description: "Updates vt title to [WAIT] and emits terminal bell / non-intrusive macOS notification when a worker needs input."
+  - path: "files/scripts/claude-wrapper.zsh"
+    target_path: "scripts/claude-wrapper.zsh"
+    kind: script
+    origin: implementation
+    evidence: "steipete.me Ghostty + VibeTunnel dynamic tab title wrapper"
+    description: "Zsh wrapper function setting OSC and vt tab titles to repo:branch before starting Claude Code."
+tested:
+  status: partial
+  date: "2026-12-25"
+  notes: "Passed node scripts/validate.ts and E2E smoke tests for guard-parallel-scope.mjs (blocks git reset --hard with exit 2, allows git status with exit 0) and fleet-status.mjs. Live multi-worktree Claude Code session pending."

@@ -1,0 +1,17 @@
+{
+  "workspaceRoot": "/workspace",
+  "timeoutSeconds": 600,
+  "network": {
+    "mode": "gateway-only",
+    "aiGatewayEnvVar": "AI_GATEWAY_URL",
+    "allowDirectProviderKeysInSandbox": false
+  },
+  "durability": {
+    "worldProvider": "@workflow/world-vercel",
+    "replayOnContainerCrash": true
+  },
+  "verification": {
+    "stopHook": "scripts/verify-sandbox-exit.mjs",
+    "auditorSubagent": "sandbox-auditor"
+  }
+}

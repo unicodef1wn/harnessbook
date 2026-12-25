@@ -1,0 +1,143 @@
+id: andrej-karpathy-autoresearch
+title: "Autoresearch Ratchet Loop (program.md + Single-File Budget)"
+summary: "Andrej Karpathy's March 2026 autonomous research harness for Claude Code and Codex: a human-written program.md steers overnight experiments against a read-only evaluator, committing only verified metric improvements and auto-reverting regressions."
+author:
+  name: "Andrej Karpathy"
+  role: "AI Researcher & Educator"
+  company: "Eureka Labs / Independent"
+  handle: "@karpathy"
+  url: "https://github.com/karpathy"
+provenance:
+  type: hybrid
+  notes: "Built directly from Andrej Karpathy's public karpathy/autoresearch repository (March 2026): the three-file split (read-only evaluator, single editable target, human-authored program.md) and the keep-or-revert git Ratchet Loop logged to results.tsv. The PreToolUse read-only guard, ratchet-step.sh runner, and Claude Code / Codex wiring are drop-in implementations that generalize the pattern to any metric-driven codebase."
+sources:
+  - title: "karpathy/autoresearch"
+    url: "https://github.com/karpathy/autoresearch"
+    kind: repo
+    published_at: "2026-03-08"
+tools:
+  - claude-code
+  - codex
+orchestration_pattern: single-agent-loop
+tags:
+  - autoresearch
+  - ratchet-loop
+  - program-md
+  - metric-optimization
+  - overnight-agent
+  - hooks
+building_blocks:
+  - category: instructions
+    title: "program.md research director contract"
+    detail: "Separates human research strategy (program.md) from agent code edits so the human iterates on hypotheses and constraints while the agent executes experiments."
+    evidence: "github.com/karpathy/autoresearch + files/program.md"
+  - category: hooks_guardrails
+    title: "Read-only evaluator protection (PreToolUse exit 2)"
+    detail: "Physically blocks edits to prepare.py or any configured evaluation harness files so the agent can never game the benchmark."
+    evidence: "files/.claude/settings.json + files/scripts/guard-readonly-eval.mjs"
+  - category: verification
+    title: "Git Ratchet Loop with fixed time budget (ratchet-step.sh)"
+    detail: "Runs each experiment under a hard timeout, logs every attempt to results.tsv, auto-commits improvements, and immediately reverts regressions via git checkout."
+    evidence: "github.com/karpathy/autoresearch + files/scripts/ratchet-step.sh + files/results.tsv"
+  - category: orchestration
+    title: "Cross-tool Claude Code + Codex config"
+    detail: "Supports both Claude Code hooks and Codex CLI workspace-write sandboxing with program.md included in project_doc_fallback_filenames."
+    evidence: "files/CLAUDE.md + files/AGENTS.md + files/.codex/config.toml"
+workflow:
+  roles:
+    - id: human
+      name: "Research Director"
+      tool: human
+      responsibility: "Writes hypotheses, constraints, and metric definitions in program.md; reviews overnight results.tsv and git log."
+    - id: researcher
+      name: "Autonomous Experiment Agent"
+      tool: claude-code
+      responsibility: "Proposes one hypothesis at a time, edits only the single target file (e.g. train.py), and runs ratchet-step.sh."
+    - id: ratchet
+      name: "Deterministic Ratchet Evaluator"
+      tool: ci
+      responsibility: "Executes the time-boxed evaluation, logs results.tsv, keeps improvements via git commit, and reverts regressions."
+  steps:
+    - id: read_program
+      name: "Read program.md and results.tsv history"
+      actor: researcher
+      input: "program.md, results.tsv, and current target file"
+      output: "Single concrete hypothesis for the next experiment"
+      next: [edit_target]
+    - id: edit_target
+      name: "Apply focused edit to the single editable target file"
+      actor: researcher
+      input: "Hypothesis and read-only guardrails"
+      output: "Modified target file (blocked by exit 2 if evaluator is touched)"
+      next: [run_ratchet]
+    - id: run_ratchet
+      name: "Execute time-boxed evaluation and keep-or-revert"
+      actor: ratchet
+      input: "Modified target file and fixed timeout budget"
+      output: "Committed improvement or reverted working tree + appended results.tsv row"
+      next: [read_program, review_morning]
+    - id: review_morning
+      name: "Human reviews overnight git log and results.tsv"
+      actor: human
+      input: "Monotonically improving git history and results.tsv ledger"
+      output: "Merged winners and updated program.md directions"
+      next: []
+  stop_conditions:
+    - "Target metric threshold is reached or experiment budget expires."
+    - "PreToolUse guard blocks an attempted edit to a read-only evaluation file."
+  verification:
+    - "PreToolUse hook (scripts/guard-readonly-eval.mjs) blocks edits to prepare.py / evaluator files with exit code 2."
+    - "scripts/ratchet-step.sh enforces a hard time cap, logs results.tsv, and reverts any regression."
+artifacts:
+  - path: "files/program.md"
+    target_path: "program.md"
+    kind: instructions
+    origin: implementation
+    evidence: "github.com/karpathy/autoresearch"
+    description: "Human-authored steering document defining the metric, time budget, editable file boundary, and ratchet protocol."
+  - path: "files/CLAUDE.md"
+    target_path: "CLAUDE.md"
+    kind: instructions
+    origin: implementation
+    evidence: "github.com/karpathy/autoresearch"
+    description: "Short Claude Code entrypoint pointing to program.md and enforcing read-only evaluator rules."
+  - path: "files/AGENTS.md"
+    target_path: "AGENTS.md"
+    kind: instructions
+    origin: implementation
+    evidence: "github.com/karpathy/autoresearch"
+    description: "Short Codex entrypoint pointing to program.md and enforcing the single-file ratchet protocol."
+  - path: "files/.claude/settings.json"
+    target_path: ".claude/settings.json"
+    kind: config
+    origin: implementation
+    evidence: "Claude Code PreToolUse read-only evaluator protection"
+    description: "Wires guard-readonly-eval.mjs on Write/Edit/MultiEdit/Bash and denies destructive git pushes."
+  - path: "files/.codex/config.toml"
+    target_path: ".codex/config.toml"
+    kind: config
+    origin: implementation
+    evidence: "Codex CLI workspace-write sandbox + program.md doc fallback"
+    description: "Codex config loading AGENTS.md and program.md with offline workspace-write sandboxing."
+  - path: "files/scripts/guard-readonly-eval.mjs"
+    target_path: "scripts/guard-readonly-eval.mjs"
+    kind: hook
+    origin: implementation
+    evidence: "Three-file read-only prepare.py invariant"
+    description: "PreToolUse hook exiting 2 if the agent tries to edit or delete read-only evaluator or ratchet files."
+  - path: "files/scripts/ratchet-step.sh"
+    target_path: "scripts/ratchet-step.sh"
+    kind: script
+    origin: implementation
+    evidence: "github.com/karpathy/autoresearch (5-minute ratchet loop + results.tsv)"
+    description: "Runs one time-boxed experiment, parses the numeric metric, appends results.tsv, and commits improvements or reverts regressions."
+  - path: "files/results.tsv"
+    target_path: "results.tsv"
+    kind: notes
+    origin: implementation
+    evidence: "github.com/karpathy/autoresearch"
+    description: "Append-only tab-separated experiment ledger tracking commit, metric, status (keep/revert/crash), and hypothesis."
+tested:
+  status: partial
+  date: "2026-12-26"
+  notes: "Passed node scripts/validate.ts and E2E smoke tests: guard-readonly-eval.mjs blocked prepare.py edit (exit 2) and allowed train.py (exit 0); ratchet-step.sh committed metric=1.20 (KEEP) and auto-reverted metric=1.80 (REVERT) cleanly."

@@ -1,0 +1,28 @@
+{
+  "name": "harnessbook",
+  "version": "0.2.0",
+  "description": "Runnable Claude Code and Codex engineering harnesses distilled from primary sources, with a zero-dependency installer and repo doctor.",
+  "type": "module",
+  "license": "LicenseRef-MITNC-1.0",
+  "bin": {
+    "harnessbook": "./bin/harnessbook.mjs"
+  },
+  "files": [
+    "bin/",
+    "setups/",
+    "schema/",
+    "README.md",
+    "LICENSE"
+  ],
+  "engines": {
+    "node": ">=22.0.0"
+  },
+  "scripts": {
+    "validate": "node scripts/validate.ts",
+    "harnessbook": "node bin/harnessbook.mjs"
+  },
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/unicodef1wn/harnessbook.git"
+  }
+}

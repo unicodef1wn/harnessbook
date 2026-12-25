@@ -1,0 +1,170 @@
+id: spotify-honk-claude-code
+title: "Honk Background Coding Agent & Verification Loop"
+summary: "Spotify Engineering's background coding agent pattern on Claude Code and the Claude Agent SDK: constrained container tool surface, version-controlled end-state prompts, deterministic Stop verifiers, and a read-only LLM-as-a-Judge diff reviewer."
+author:
+  name: "Spotify Platform & Fleet Management Team"
+  role: "Engineering"
+  company: "Spotify"
+  url: "https://engineering.atspotify.com"
+provenance:
+  type: reconstructed
+  notes: "Distilled from Spotify Engineering's three-part public Honk blog series (Part 1: 1,500+ PRs Later, Part 2: Context Engineering, Part 3: Predictable Results Through Strong Feedback Loops). All config files, hooks, subagent definitions, and the headless runner blueprint are runnable implementations of the published architecture without proprietary Backstage/Fleetshift internals."
+sources:
+  - title: "1,500+ PRs Later: Spotify's Journey with Our Background Coding Agent (Honk, Part 1)"
+    url: "https://engineering.atspotify.com/2025/11/1500-prs-later-spotifys-journey-with-our-background-coding-agent-honk-part-1/"
+    kind: blog
+    published_at: "2025-11-18"
+  - title: "Background Coding Agents: Context Engineering (Honk, Part 2)"
+    url: "https://engineering.atspotify.com/2025/11/background-coding-agents-context-engineering-honk-part-2/"
+    kind: blog
+    published_at: "2025-11-25"
+  - title: "Background Coding Agents: Predictable Results Through Strong Feedback Loops (Honk, Part 3)"
+    url: "https://engineering.atspotify.com/2025/12/background-coding-agents-predictable-results-through-strong-feedback-loops-honk-part-3/"
+    kind: blog
+    published_at: "2025-12-09"
+tools:
+  - claude-code
+orchestration_pattern: ci-autonomous
+tags:
+  - background-agent
+  - fleet-migrations
+  - agent-sdk
+  - llm-as-a-judge
+  - tool-allowlist
+  - hooks
+building_blocks:
+  - category: instructions
+    title: "Static version-controlled end-state prompts"
+    detail: "Describe the target end-state, preconditions, and concrete before/after examples in version-controlled markdown rather than brittle step-by-step migration scripts."
+    evidence: "Honk Part 2 (Context Engineering) + files/CLAUDE.md + files/.claude/rules/migration-end-state.md"
+  - category: hooks_guardrails
+    title: "Constrained container tool surface (allowlist + exit 2)"
+    detail: "Restrict Bash execution to a narrow allowlist (search via rg, read-only git inspection, and the project verify command) while blocking network egress, git push, and destructive commands."
+    evidence: "Honk Part 1 & Part 3 + files/.claude/settings.json + files/scripts/guard-tool-surface.mjs"
+  - category: verification
+    title: "Deterministic Stop-hook build/lint/test loop"
+    detail: "Run project build, lint, and test checks inside a Stop hook that exits 2 with actionable diagnostics until every check passes."
+    evidence: "Honk Part 3 (Strong Feedback Loops) + files/scripts/run-deterministic-verifiers.mjs"
+  - category: subagents
+    title: "Read-only LLM-as-a-Judge diff reviewer"
+    detail: "Invoke an isolated plan-mode subagent with no write/Bash tools to audit the final git diff against the original migration prompt and flag scope drift before opening a PR."
+    evidence: "Honk Part 3 + files/.claude/agents/diff-judge.md"
+  - category: orchestration
+    title: "Headless fleet runner on Claude Agent SDK"
+    detail: "Automate per-repository runs in isolated containers, capturing structured PR summaries and verifier status without interactive IDE pairing."
+    evidence: "Honk Part 1 + files/scripts/honk-runner.mjs"
+workflow:
+  roles:
+    - id: fleet_orchestrator
+      name: "Fleet / CI Trigger"
+      tool: ci
+      responsibility: "Selects target repositories, mounts static migration prompts, and launches an isolated Honk container per repo."
+    - id: honk_worker
+      name: "Honk Coding Worker"
+      tool: claude-code
+      responsibility: "Transforms repository code to satisfy the end-state prompt inside a strictly allowlisted tool surface."
+    - id: diff_judge
+      name: "Diff Judge Subagent"
+      tool: claude-code
+      responsibility: "Audits the resulting git diff against the original task prompt in read-only mode to catch regressions or drift."
+    - id: human
+      name: "Code Owner Reviewer"
+      tool: human
+      responsibility: "Reviews and merges the verified pull request opened by the background run."
+  steps:
+    - id: dispatch_job
+      name: "Dispatch isolated per-repo container run"
+      actor: fleet_orchestrator
+      input: "Target repo checkout + version-controlled migration prompt"
+      output: "Headless Claude Code session with constrained tool surface"
+      next: [apply_migration]
+    - id: apply_migration
+      name: "Implement end-state changes and iterate on deterministic verifiers"
+      actor: honk_worker
+      input: "CLAUDE.md, .claude/rules/migration-end-state.md, and repo files"
+      output: "Green build, lint, and test suite passing Stop hook"
+      next: [judge_diff]
+    - id: judge_diff
+      name: "Audit git diff with read-only LLM-as-a-Judge"
+      actor: diff_judge
+      input: "Original end-state prompt and full git diff"
+      output: "PASS/FAIL verdict with drift or risk notes"
+      next: [open_pr]
+    - id: open_pr
+      name: "Open pull request for human code owner review"
+      actor: human
+      input: "Verified diff, verifier logs, and judge verdict"
+      output: "Merged production PR or feedback into static prompt"
+      next: []
+  stop_conditions:
+    - "Deterministic build/lint/test verifiers exit 0 and diff-judge returns PASS."
+    - "PreToolUse tool-surface guard blocks an out-of-policy command or max turn budget is reached."
+  verification:
+    - "PreToolUse hook (scripts/guard-tool-surface.mjs) enforces Spotify's narrow Bash allowlist with exit code 2."
+    - "Stop hook (scripts/run-deterministic-verifiers.mjs) runs build, lint, and test commands before completion."
+    - "Read-only subagent (.claude/agents/diff-judge.md) compares the diff against the original end-state specification."
+artifacts:
+  - path: "files/CLAUDE.md"
+    target_path: "CLAUDE.md"
+    kind: instructions
+    origin: implementation
+    evidence: "Honk Part 2 (Context Engineering)"
+    description: "Static, version-controlled instructions emphasizing end-state goals and minimal diffs."
+  - path: "files/.claude/settings.json"
+    target_path: ".claude/settings.json"
+    kind: config
+    origin: implementation
+    evidence: "Honk Part 1 & Part 3 (constrained tool surface + Stop verifiers)"
+    description: "Strict permission allowlist/denylist wiring PreToolUse tool-surface guard and Stop deterministic verifier."
+  - path: "files/.claude/rules/migration-end-state.md"
+    target_path: ".claude/rules/migration-end-state.md"
+    kind: instructions
+    origin: implementation
+    evidence: "Honk Part 2 (end-state prompts with concrete before/after examples)"
+    description: "Version-controlled migration rule template with preconditions, target invariants, and before/after examples."
+  - path: "files/.claude/agents/diff-judge.md"
+    target_path: ".claude/agents/diff-judge.md"
+    kind: subagent
+    origin: implementation
+    evidence: "Honk Part 3 (LLM-as-a-Judge diff verification)"
+    description: "Read-only plan-mode subagent that audits the git diff against the original task intent before PR creation."
+  - path: "files/.mcp.json"
+    target_path: ".mcp.json"
+    kind: mcp
+    origin: implementation
+    evidence: "Honk Part 1 & Part 3 (trusted verification MCP tooling)"
+    description: "Constrained MCP server configuration for build/verification metadata."
+  - path: "files/scripts/guard-tool-surface.mjs"
+    target_path: "scripts/guard-tool-surface.mjs"
+    kind: hook
+    origin: implementation
+    evidence: "Honk Part 1 (restricted Bash allowlist inside container)"
+    description: "PreToolUse hook allowing only rg, safe git inspection, and configured build/test commands."
+  - path: "files/scripts/run-deterministic-verifiers.mjs"
+    target_path: "scripts/run-deterministic-verifiers.mjs"
+    kind: hook
+    origin: implementation
+    evidence: "Honk Part 3 (deterministic build/lint/test Stop hook)"
+    description: "Stop hook executing HONK_BUILD_CMD, HONK_LINT_CMD, and HONK_TEST_CMD and exiting 2 on failure."
+  - path: "files/scripts/honk-runner.mjs"
+    target_path: "scripts/honk-runner.mjs"
+    kind: script
+    origin: implementation
+    evidence: "Honk Part 1 (background headless orchestration on Claude Code / Agent SDK)"
+    description: "Headless Node runner blueprint for running scoped background tasks and emitting structured PR metadata."
+  - path: "files/scripts/preload-repo-context.mjs"
+    target_path: "scripts/preload-repo-context.mjs"
+    kind: script
+    origin: implementation
+    evidence: "Honk Part 2 (Context Preloading before agent execution)"
+    description: "Scans repo stack, build/test scripts, layout, and recent git hotspots into a compact JSON dossier before starting the agent."
+  - path: "files/scripts/honk-diff-gate.mjs"
+    target_path: "scripts/honk-diff-gate.mjs"
+    kind: hook
+    origin: implementation
+    evidence: "Honk Part 3 (catching test-cheating and scope drift; ~25% veto rate at judge layer)"
+    description: "Deterministic Stop hook blocking deleted test files, added .skip/@Ignore/eslint-disable suppressions, or oversized diffs."
+tested:
+  status: partial
+  date: "2026-12-25"
+  notes: "Passed node scripts/validate.ts and E2E smoke tests for guard-tool-surface.mjs (blocks curl with exit 2, allows rg with exit 0), honk-diff-gate.mjs (blocks added test.skip with exit 2), and preload-repo-context.mjs. Live headless Agent SDK run pending."

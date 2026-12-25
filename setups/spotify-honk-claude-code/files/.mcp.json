@@ -1,0 +1,11 @@
+{
+  "mcpServers": {
+    "build-verifier": {
+      "command": "npx",
+      "args": ["-y", "@modelcontextprotocol/server-filesystem", "."],
+      "env": {
+        "HONK_VERIFY_ENV": "${HONK_VERIFY_ENV:-ci}"
+      }
+    }
+  }
+}

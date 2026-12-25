@@ -177,6 +177,12 @@ artifacts:
     origin: implementation
     evidence: "https://www.anthropic.com/research/effective-harnesses-for-long-running-agents"
     description: "Zero-dependency Node ESM guard validating feature_list.json schema, handoff files, and git anti-tamper rules."
+  - path: "files/scripts/guard-command-allowlist.mjs"
+    target_path: "scripts/guard-command-allowlist.mjs"
+    kind: hook
+    origin: implementation
+    evidence: "https://github.com/anthropics/claude-quickstarts/tree/main/autonomous-coding (security.py)"
+    description: "PreToolUse hook blocking destructive shell commands and Bash tampering with feature_list.json."
   - path: "files/feature_list.json"
     target_path: "feature_list.json"
     kind: config

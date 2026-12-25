@@ -1,0 +1,148 @@
+id: vercel-durable-claude-sandbox
+title: "Durable Claude Code Harness on Vercel Sandbox"
+summary: "Vercel Engineering's cloud architecture for running Claude Code safely and durably: @ai-sdk/harness-claude-code inside isolated Vercel Sandboxes, server-side AI Gateway token routing, and @workflow/world-vercel crash-resumable event logs."
+author:
+  name: "Vercel AI SDK & Workflow Teams"
+  role: "Engineering"
+  company: "Vercel"
+  url: "https://vercel.com"
+provenance:
+  type: hybrid
+  notes: "Built directly from Vercel's official Claude Code harness documentation (vercel.com/docs/ai-sdk/harnesses/claude-code) and the public vercel-labs/durable-harness repository. The HarnessAgent TypeScript entrypoint mirrors the documented API; the workspace CLAUDE.md, .claude/settings.json, sandbox-auditor subagent, sandbox-config.json, and PreToolUse/Stop boundary hooks are drop-in implementations for repos executed inside /workspace."
+sources:
+  - title: "AI SDK Harnesses: Claude Code on Vercel"
+    url: "https://vercel.com/docs/ai-sdk/harnesses/claude-code"
+    kind: docs
+  - title: "vercel-labs/durable-harness"
+    url: "https://github.com/vercel-labs/durable-harness"
+    kind: repo
+tools:
+  - claude-code
+orchestration_pattern: ci-autonomous
+tags:
+  - vercel-sandbox
+  - ai-gateway
+  - durable-workflow
+  - cloud-agent
+  - crash-recovery
+  - hooks
+building_blocks:
+  - category: orchestration
+    title: "HarnessAgent + @ai-sdk/harness-claude-code adapter"
+    detail: "Drives Claude Code's native CLI loop from a server-side HarnessAgent orchestrator while keeping model routing and custom tools outside the untrusted sandbox."
+    evidence: "vercel.com/docs/ai-sdk/harnesses/claude-code + files/agent/durable-claude-agent.ts"
+  - category: orchestration
+    title: "Durable event log via @workflow/world-vercel"
+    detail: "Persists every turn, model call, and tool step to a Workflow World so crashed sandboxes or timed-out functions resume by replaying completed state without double-charging."
+    evidence: "github.com/vercel-labs/durable-harness + files/agent/durable-claude-agent.ts"
+  - category: tooling_mcp
+    title: "Credential isolation via Vercel AI Gateway & Sandbox"
+    detail: "Keeps provider API keys on the server function behind AI Gateway while isolating arbitrary CLI execution and /workspace files inside a per-session Vercel Sandbox."
+    evidence: "vercel.com/docs/ai-sdk/harnesses/claude-code + files/agent/sandbox-config.json"
+  - category: hooks_guardrails
+    title: "PreToolUse sandbox boundary & secret-dump guard (exit 2)"
+    detail: "Blocks printenv/env dumps, /proc/*/environ reads, and file writes escaping /workspace before they run inside the sandbox."
+    evidence: "files/.claude/settings.json + files/scripts/guard-sandbox-boundary.mjs"
+  - category: subagents
+    title: "Read-only sandbox-auditor subagent"
+    detail: "Audits the workspace diff in plan mode with write and Bash tools disabled before committing or returning a durable turn result."
+    evidence: "files/.claude/agents/sandbox-auditor.md"
+workflow:
+  roles:
+    - id: workflow_orchestrator
+      name: "Server Function & Durable World"
+      tool: ci
+      responsibility: "Drives HarnessAgent, routes LLM inference through AI Gateway, and logs every completed step to @workflow/world-vercel."
+    - id: sandbox_worker
+      name: "Isolated Sandbox Claude Code Worker"
+      tool: claude-code
+      responsibility: "Executes edits and CLI checks inside /workspace within the per-session Vercel Sandbox."
+    - id: sandbox_auditor
+      name: "Read-Only Sandbox Auditor"
+      tool: claude-code
+      responsibility: "Reviews workspace diffs for unintended edits or secret leaks before snapshotting or opening a PR."
+  steps:
+    - id: init_durable_turn
+      name: "Start or resume durable HarnessAgent turn"
+      actor: workflow_orchestrator
+      input: "Task payload and durable World event log"
+      output: "Replayed state + isolated Vercel Sandbox mounted at /workspace"
+      next: [execute_in_sandbox]
+    - id: execute_in_sandbox
+      name: "Run Claude Code loop inside /workspace"
+      actor: sandbox_worker
+      input: "CLAUDE.md, task prompt, and /workspace checkout"
+      output: "Code changes passing PreToolUse boundary guard and Stop verifier"
+      next: [audit_workspace]
+    - id: audit_workspace
+      name: "Run read-only diff and hygiene audit"
+      actor: sandbox_auditor
+      input: "Workspace git diff and task scope"
+      output: "PASS/FAIL audit report before durable checkpoint completes"
+      next: [persist_result]
+    - id: persist_result
+      name: "Commit event log and emit turn output"
+      actor: workflow_orchestrator
+      input: "Verified diff and audit report"
+      output: "Durable checkpoint and structured response for caller/CI"
+      next: []
+  stop_conditions:
+    - "Stop hook (verify-sandbox-exit.mjs) exits 0 and sandbox-auditor returns PASS."
+    - "Sandbox timeout budget or PreToolUse boundary guard halts execution."
+  verification:
+    - "PreToolUse hook (scripts/guard-sandbox-boundary.mjs) blocks env/secret inspection and writes outside /workspace with exit code 2."
+    - "Stop hook (scripts/verify-sandbox-exit.mjs) blocks stopping on conflict markers or failing VERIFY_CMD."
+    - "Read-only subagent (.claude/agents/sandbox-auditor.md) checks for credential leaks and out-of-scope edits."
+artifacts:
+  - path: "files/CLAUDE.md"
+    target_path: "CLAUDE.md"
+    kind: instructions
+    origin: implementation
+    evidence: "vercel.com/docs/ai-sdk/harnesses/claude-code"
+    description: "Non-interactive /workspace contract for Claude Code sessions running inside a Vercel Sandbox."
+  - path: "files/.claude/settings.json"
+    target_path: ".claude/settings.json"
+    kind: config
+    origin: implementation
+    evidence: "Claude Code permissions + PreToolUse/Stop hooks for sandboxed execution"
+    description: "Restricts secret reads and wires sandbox boundary and exit verification hooks."
+  - path: "files/.claude/agents/sandbox-auditor.md"
+    target_path: ".claude/agents/sandbox-auditor.md"
+    kind: subagent
+    origin: implementation
+    evidence: "Read-only verification before durable turn commit"
+    description: "Plan-mode subagent with write/Bash tools disabled to inspect diffs for leaks or scope drift."
+  - path: "files/agent/durable-claude-agent.ts"
+    target_path: "agent/durable-claude-agent.ts"
+    kind: script
+    origin: excerpt
+    evidence: "vercel.com/docs/ai-sdk/harnesses/claude-code + github.com/vercel-labs/durable-harness"
+    description: "Server-side HarnessAgent orchestrator wiring @ai-sdk/harness-claude-code, AI Gateway, and @workflow/world-vercel."
+  - path: "files/agent/sandbox-config.json"
+    target_path: "agent/sandbox-config.json"
+    kind: config
+    origin: implementation
+    evidence: "vercel.com/docs/ai-sdk/harnesses/claude-code"
+    description: "Declarative Vercel Sandbox budget, /workspace path, and AI Gateway egress policy."
+  - path: "files/scripts/guard-sandbox-boundary.mjs"
+    target_path: "scripts/guard-sandbox-boundary.mjs"
+    kind: hook
+    origin: implementation
+    evidence: "Defense-in-depth sandbox boundary hook"
+    description: "PreToolUse hook blocking env/printenv dumps, /proc/*/environ reads, and writes outside workspace."
+  - path: "files/scripts/verify-sandbox-exit.mjs"
+    target_path: "scripts/verify-sandbox-exit.mjs"
+    kind: hook
+    origin: implementation
+    evidence: "Durable turn exit verification gate"
+    description: "Stop hook verifying clean git diff hygiene and optional VERIFY_CMD before completing a turn."
+  - path: "files/scripts/run-durable-turn.sh"
+    target_path: "scripts/run-durable-turn.sh"
+    kind: script
+    origin: implementation
+    evidence: "CLI wrapper for triggering a durable sandbox turn"
+    description: "Validates AI_GATEWAY_URL and runtime env before running a durable agent turn."
+tested:
+  status: partial
+  date: "2026-12-25"
+  notes: "Passed node scripts/validate.ts and E2E smoke tests for guard-sandbox-boundary.mjs (blocks printenv and .env.local reads with exit 2) and verify-sandbox-exit.mjs (blocks leaked sk-ant- key in diff with exit 2). Live Vercel Sandbox + Workflow SDK run pending."

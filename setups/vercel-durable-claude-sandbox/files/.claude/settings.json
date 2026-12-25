@@ -1,0 +1,48 @@
+{
+  "permissions": {
+    "allow": [
+      "Read",
+      "Glob",
+      "Grep",
+      "Edit",
+      "Write",
+      "Bash(git status*)",
+      "Bash(git diff*)",
+      "Bash(git log*)",
+      "Bash(pnpm test*)",
+      "Bash(npm test*)",
+      "Bash(node --test*)"
+    ],
+    "deny": [
+      "Bash(printenv*)",
+      "Bash(env)",
+      "Bash(git push*)",
+      "Bash(git reset --hard*)",
+      "Read(.env*)",
+      "Read(/proc/*)"
+    ]
+  },
+  "hooks": {
+    "PreToolUse": [
+      {
+        "matcher": "Bash|Read|Write|Edit|MultiEdit",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node scripts/guard-sandbox-boundary.mjs"
+          }
+        ]
+      }
+    ],
+    "Stop": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node scripts/verify-sandbox-exit.mjs"
+          }
+        ]
+      }
+    ]
+  }
+}

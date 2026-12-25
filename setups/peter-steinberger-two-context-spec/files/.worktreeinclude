@@ -1,0 +1,4 @@
+# Files copied automatically into new Claude Code git worktrees
+.env.local
+.env.test.local
+docs/spec.md
